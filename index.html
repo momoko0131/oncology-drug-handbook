@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>癌症用藥口試手冊</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a pharmacist's study reference, clinical and exact
+   IDEA the pocket oncology formulary with thumb-index tabs and colour-coded drug chips
+   PICTURE the regimen navigator itself: cancer index on the left, lines of therapy as rows of drug chips
+   COLOUR white ground, ink #14110f, ultramarine #1d2bd8 = 院內品項, carmine #c1121f = vesicant, amber outline = 待確認
+   TYPE Inter for drug names + Noto Sans TC for Chinese text
+   LAYOUT laptop: sticky index column + regimen sheet; phone: index becomes a horizontal scroller above the sheet */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf2);--mute:light-dark(#5b5a66,#a3a2b3);--line:light-dark(#e3e3ea,#262838);--soft:light-dark(#f4f5fb,#161827);--blue:light-dark(#1d2bd8,#8f98ff);--bluebg:light-dark(#e9ebff,#1c2150);--red:light-dark(#c1121f,#ff7a83);--redbg:light-dark(#fde8ea,#3a1418);--amber:light-dark(#8a5a00,#f3c26b);--amberbg:light-dark(#fff4dc,#33270e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:120px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,"Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--blue)}
+header{border-bottom:1px solid var(--line);padding:20px max(4vw,16px) 0;position:sticky;top:0;background:var(--bg);z-index:5}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+h1{font-size:clamp(26px,3.4vw,38px);line-height:1.08;letter-spacing:-.02em;margin:0;font-weight:700;text-wrap:balance}
+.sub{color:var(--mute);font-size:14px;margin:6px 0 0}
+.search{flex:1 1 280px;max-width:420px}
+.search input{width:100%;font:16px/1.4 inherit;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink)}
+.search input:focus,button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+nav.tabs{display:flex;gap:4px;margin-top:14px;overflow-x:auto}
+nav.tabs a{flex:none;padding:10px 16px;text-decoration:none;color:var(--mute);font-weight:600;border-bottom:3px solid transparent;font-size:15px}
+nav.tabs a.on{color:var(--ink);border-color:var(--blue)}
+main{padding:0 max(4vw,16px) 60px}
+.view{display:none}.view.on{display:block}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--mute);padding:14px 0 4px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.wrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:32px;padding-top:12px}
+.idx{position:sticky;top:150px;align-self:start;max-height:calc(100vh - 170px);overflow:auto;padding-right:6px}
+.idx h4{font-size:13px;color:var(--mute);margin:14px 0 4px;font-weight:600}
+.idx a{display:block;padding:7px 10px;border-radius:8px;text-decoration:none;color:var(--ink);font-size:15px;line-height:1.35}
+.idx a.on{background:var(--bluebg);color:var(--blue);font-weight:600}
+.sheet h2{font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.02em;margin:8px 0 4px}
+.sheet .grp{color:var(--mute);font-size:14px}
+.sec{margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
+.sec h3{font-size:18px;margin:0 0 8px}
+.row{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:12px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.row:last-child{border-bottom:0}
+.lab{font-size:13px;font-weight:700;padding:3px 0;border-radius:6px;text-align:center;background:var(--soft);align-self:start;white-space:nowrap}
+.lab.l1{background:var(--blue);color:#fff}
+.lab.l2{background:var(--bluebg);color:var(--blue)}
+.chip{display:inline-flex;align-items:center;gap:4px;font:600 14.5px/1.3 Inter,"Noto Sans TC",sans-serif;padding:3px 9px;margin:2px 1px;border-radius:999px;border:1px solid var(--blue);background:var(--bluebg);color:var(--blue);cursor:pointer}
+.chip.out{background:transparent;border:1px dashed var(--mute);color:var(--ink)}
+.chip.out::after{content:"非院內";font-size:11px;font-weight:500;color:var(--mute);margin-left:2px}
+.chip:hover{filter:brightness(.95)}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;margin-right:6px;white-space:nowrap}
+.b-in{background:var(--bluebg);color:var(--blue)}.b-out{border:1px dashed var(--mute);color:var(--mute)}
+.b-V{background:var(--redbg);color:var(--red)}.b-I{background:var(--amberbg);color:var(--amber)}.b-N{background:var(--soft);color:var(--mute)}
+.b-warn{background:var(--amberbg);color:var(--amber)}
+.note{font-size:14px;color:var(--mute)}
+dialog{border:0;padding:0;max-width:680px;width:calc(100% - 24px);border-radius:16px;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,10,30,.45)}
+.dlg{padding:22px clamp(16px,4vw,28px) 26px;max-height:85vh;overflow:auto}
+.dlg h2{font-size:26px;line-height:1.15;margin:0 0 4px;letter-spacing:-.01em;padding-right:44px}
+.close{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:22px;cursor:pointer}
+.dcard dl{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:8px 14px;margin:14px 0 0}
+.dcard dt{font-weight:700;font-size:14px;color:var(--mute)}
+.dcard dd{margin:0}
+.prod{list-style:none;padding:0;margin:6px 0 0}
+.prod li{padding:9px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px}
+.prod .pn{font-weight:700}
+.prod .pm{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:2px}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.links a{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border-radius:10px;border:1px solid var(--line);text-decoration:none;font-weight:600;font-size:14px;background:var(--soft)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;padding:16px 0 10px}
+.filters button{font:600 14px/1 inherit;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.filters button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cats{padding-top:0}.cats button.on{background:var(--blue);border-color:var(--blue);color:#fff}.cath{font-size:20px;margin:26px 0 4px;padding-bottom:6px;border-bottom:2px solid var(--ink);display:flex;justify-content:space-between;align-items:baseline;gap:12px}.cath small{font-size:14px;color:var(--mute);font-weight:500}
+.count{font-size:14px;color:var(--mute);margin:4px 0 10px}
+details.drug{border-bottom:1px solid var(--line)}
+details.drug summary{cursor:pointer;padding:12px 4px;list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start}
+details.drug summary::-webkit-details-marker{display:none}
+details.drug summary .nm{font-weight:700}
+details.drug summary .pl{font-size:14px;color:var(--mute);display:block;font-weight:400}
+details.drug[open] summary{background:var(--soft)}
+details.drug .body{padding:4px 4px 18px}
+.ext h2{font-size:clamp(24px,3vw,32px);letter-spacing:-.02em;margin:22px 0 6px}
+.ext h3{font-size:19px;margin:28px 0 8px}
+.steps{counter-reset:s;list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:10px}
+.steps li{counter-increment:s;border:1px solid var(--line);border-radius:12px;padding:12px 14px 12px 50px;position:relative}
+.steps li::before{content:counter(s);position:absolute;left:14px;top:12px;width:26px;height:26px;border-radius:50%;background:var(--blue);color:#fff;font-weight:700;text-align:center;line-height:26px;font-size:14px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--soft);font-size:14px}
+tr:last-child td{border-bottom:0}
+.vcol{color:var(--red);font-weight:700}
+.callout{border-left:4px solid var(--red);background:var(--redbg);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.callout.b{border-color:var(--blue);background:var(--bluebg)}
+.about{max-width:760px}
+.about li{margin-bottom:6px}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr);gap:8px}.idx{position:static;max-height:none;display:flex;overflow-x:auto;gap:4px;padding-bottom:8px;border-bottom:1px solid var(--line)}.idx h4{display:none}.idx a{flex:none;background:var(--soft)}header{position:static}html{scroll-padding-top:10px}}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr);gap:4px}.lab{justify-self:start;padding:2px 10px}.dcard dl{grid-template-columns:minmax(0,1fr)}.dcard dt{margin-top:6px}table{font-size:13px}th,td{padding:6px 6px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 8px}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute);font-weight:600}}
+@media(prefers-reduced-motion:no-preference){dialog[open]{animation:up .18s ease-out}@keyframes up{from{transform:translateY(12px);opacity:0}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div>
+      <h1>癌症治療用藥口試手冊</h1>
+      <p class="sub">院內品項 × NCCN 一線/二線治療 × 外滲處理。點藥名看劑量、仿單與給付連結。</p>
+    </div>
+    <div class="search"><input id="q" type="search" placeholder="搜尋藥名、商品名、代碼或癌別…" aria-label="搜尋"></div>
+  </div>
+  <nav class="tabs" aria-label="章節">
+    <a href="#cancer" data-v="cancer">癌別治療</a>
+    <a href="#drugs" data-v="drugs">藥品索引</a>
+    <a href="#calc" data-v="calc">劑量計算器</a>
+    <a href="#labs" data-v="labs">檢驗數值</a>
+    <a href="#extravasation" data-v="extravasation">外滲處理</a>
+    <a href="#about" data-v="about">資料說明</a>
+  </nav>
+</header>
+<main>
+  <section class="view" id="v-cancer">
+    <div class="legend"><span><span class="chip" tabindex="-1">院內品項</span></span><span><span class="chip out" tabindex="-1">藥名</span> 非院內品項</span><span>標籤依 NCCN 治療線別整理；台灣健保給付條件可能不同，請點藥品查看給付規定</span></div>
+    <div class="wrap"><aside class="idx" id="idx"></aside><article class="sheet" id="sheet"></article></div>
+  </section>
+  <section class="view" id="v-drugs">
+    <div class="filters" id="flt">
+      <button data-f="all" class="on">全部</button><button data-f="in">院內品項</button><button data-f="out">非院內品項</button><button data-f="V">Vesicant</button><button data-f="I">Irritant</button>
+    </div>
+    <div class="filters cats" id="cat">
+      <button data-c="all" class="on">所有類別</button><button data-c="CH">細胞毒性化療</button><button data-c="H">賀爾蒙治療</button><button data-c="SM">小分子標靶</button><button data-c="AB">抗體 / ADC / 雙特異性</button><button data-c="IO">免疫 / 細胞 / 放射</button><button data-c="O">其他 (支持性、解毒劑)</button>
+    </div>
+    <p class="count" id="cnt"></p>
+    <div id="list"></div>
+  </section>
+  <section class="view" id="v-calc">
+    <p class="note" style="margin:14px 0 8px">輸入身高、體重、Scr、肝功能與血球，即時計算 BSA、CrCl/eGFR、Calvert 與各院內品項劑量 (含腎/肝/UGT1A1/DPYD 調整與處方審核)。若下方未顯示，請<a href="calc.html" target="_blank" rel="noopener">在新分頁開啟計算器</a>或開啟<a href="https://claude.ai/artifact/9v3HPuEC8e3phyRCduCKWi" target="_blank" rel="noopener">原計算器頁面</a>。</p>
+    <iframe src="calc.html" title="抗癌藥物劑量計算器" style="width:100%;height:calc(100vh - 150px);min-height:720px;border:1px solid var(--line);border-radius:12px;background:#fff" loading="lazy"></iframe>
+  </section>
+  <section class="view ext" id="v-labs">
+    <h2>化療前常用檢驗數值與公式</h2>
+    <p class="note">一般參考門檻，實際以各療程規範、仿單與醫囑為準。正常值依院內檢驗科參考範圍。</p>
+    <h3>計算公式</h3>
+    <div class="tw"><table class="stack"><thead><tr><th>項目</th><th>公式</th><th>重點</th></tr></thead><tbody>
+      <tr><td><b>BSA (Mosteller)</b></td><td>√[身高 (cm) × 體重 (kg) / 3600]</td><td>ASCO：肥胖病人以實際體重計算全劑量，不常規設上限</td></tr>
+      <tr><td><b>BSA (DuBois)</b></td><td>0.007184 × 身高<sup>0.725</sup> × 體重<sup>0.425</sup></td><td></td></tr>
+      <tr><td><b>IBW (Devine)</b></td><td>男 50 + 0.91 × (身高 cm − 152.4)；女 45.5 + 0.91 × (身高 − 152.4)</td><td></td></tr>
+      <tr><td><b>AdjBW</b></td><td>IBW + 0.4 × (TBW − IBW)</td><td>TBW &gt;120% IBW 時用於 CrCl；mirvetuximab 以 AIBW 計</td></tr>
+      <tr><td><b>CrCl (Cockcroft-Gault)</b></td><td>(140 − 年齡) × 體重 / (72 × Scr)；女性 × 0.85</td><td>多數仿單腎功能調整依 CrCl</td></tr>
+      <tr><td><b>eGFR (CKD-EPI 2021)</b></td><td>142 × min(Scr/κ,1)<sup>α</sup> × max(Scr/κ,1)<sup>−1.200</sup> × 0.9938<sup>年齡</sup> × 1.012 [女]</td><td>κ 女 0.7 / 男 0.9；α 女 −0.241 / 男 −0.302。用於劑量時需去標準化 (× BSA/1.73)</td></tr>
+      <tr><td><b>Carboplatin (Calvert)</b></td><td>劑量 (mg) = 目標 AUC × (GFR + 25)</td><td>GFR 上限 125 mL/min → 最大劑量 AUC × 150；Scr 過低時考慮設最低值 (如 0.7)</td></tr>
+      <tr><td><b>校正鈣</b></td><td>Ca + 0.8 × (4 − Albumin)</td><td>高血鈣、bisphosphonate/denosumab 前</td></tr>
+      <tr><td><b>QTc (Fridericia)</b></td><td>QT / RR<sup>1/3</sup></td><td>多數 TKI 以 QTcF 判讀；&gt;500 ms 通常停藥</td></tr>
+    </tbody></table></div>
+    <h3>給藥前常用門檻</h3>
+    <div class="tw"><table class="stack"><thead><tr><th>檢驗</th><th>常用給藥門檻 / 判讀</th><th>相關藥品</th></tr></thead><tbody>
+      <tr><td><b>ANC</b></td><td>≥1,500/µL (多數細胞毒性化療)；&lt;500 為重度嗜中性白血球低下</td><td>化療、CDK4/6i、PARPi；FN 定義：ANC &lt;500 (或預期 48 h 內 &lt;500) 且體溫 ≥38.3°C 或 ≥38.0°C 持續 1 h</td></tr>
+      <tr><td><b>PLT</b></td><td>≥100,000/µL (多數化療)；≥75,000 (部分口服標靶、PARPi)</td><td>Gemcitabine、carboplatin、T-DM1、ruxolitinib (依 PLT 決定起始劑量)</td></tr>
+      <tr><td><b>Hb</b></td><td>依症狀；&lt;7–8 g/dL 考慮輸血</td><td>PARPi、lurbinectedin、ESA 使用評估</td></tr>
+      <tr><td><b>Scr / CrCl</b></td><td>依藥品分段減量，見藥品卡與計算器</td><td>Cisplatin (CrCl &lt;60 謹慎)、pemetrexed (&lt;45 不建議)、capecitabine (&lt;30 禁用)、MTX、zoledronic acid</td></tr>
+      <tr><td><b>T-bilirubin</b></td><td>&gt;ULN 時多數經肝代謝藥需減量或避免</td><td>Docetaxel (&gt;ULN 避免)、anthracyclines、vinca、irinotecan、taxanes</td></tr>
+      <tr><td><b>AST / ALT</b></td><td>&gt;2.5–5× ULN 常需暫停或減量；免疫 irAE 肝炎依 CTCAE 分級</td><td>TKI、ICI、T-DM1、pazopanib</td></tr>
+      <tr><td><b>Mg / K</b></td><td>Mg ≥1.8 mg/dL、K ≥4 mmol/L (QT 延長藥前)；低鎂需補充</td><td>Cisplatin、cetuximab、panitumumab、ATO</td></tr>
+      <tr><td><b>Ca / 校正鈣</b></td><td>低鈣先矯正再給藥</td><td>Denosumab、zoledronic acid</td></tr>
+      <tr><td><b>尿酸 / LDH / K / P</b></td><td>TLS 風險評估 (Cairo-Bishop)</td><td>Venetoclax、高腫瘤負荷血液腫瘤；rasburicase (需先排除 G6PD 缺乏)</td></tr>
+      <tr><td><b>LVEF</b></td><td>基準值；下降 ≥10% 且 &lt;50% (或 &lt;LLN) 需暫停</td><td>Trastuzumab、pertuzumab、anthracyclines</td></tr>
+      <tr><td><b>QTc</b></td><td>基準 ECG；QTcF &gt;500 ms 或較基準增加 &gt;60 ms 需處置</td><td>Ribociclib、nilotinib、ATO、quizartinib、osimertinib</td></tr>
+      <tr><td><b>尿蛋白 (UPCR / 試紙)</b></td><td>≥2 g/24 h 暫停 (多數抗 VEGF)</td><td>Bevacizumab、ramucirumab、lenvatinib</td></tr>
+      <tr><td><b>血壓</b></td><td>給藥前控制 &lt;150/100 mmHg</td><td>抗 VEGF 單抗與 TKI、carfilzomib</td></tr>
+      <tr><td><b>TSH / free T4、Cortisol</b></td><td>ICI 基準與每 6 週追蹤</td><td>PD-1/PD-L1、CTLA-4 (甲狀腺炎、垂體炎)；sunitinib</td></tr>
+      <tr><td><b>血糖 / HbA1c</b></td><td>基準與追蹤</td><td>Alpelisib、capivasertib、everolimus、ICI (第一型糖尿病)</td></tr>
+      <tr><td><b>HBsAg、anti-HBc、HBV DNA</b></td><td>治療前篩檢；陽性者預防性抗病毒 (entecavir/tenofovir)</td><td>Rituximab、obinutuzumab (高風險)、化療</td></tr>
+      <tr><td><b>Fibrinogen / 凝血</b></td><td>依方案</td><td>Asparaginase、APL</td></tr>
+      <tr><td><b>MTX 濃度</b></td><td>依 HD-MTX 監測時間點判讀，延遲排除時調整 leucovorin 或使用 glucarpidase</td><td>高劑量 methotrexate</td></tr>
+      <tr><td><b>血磷</b></td><td>依 FGFR 抑制劑仿單調整</td><td>Erdafitinib、pemigatinib、futibatinib</td></tr>
+      <tr><td><b>藥物基因</b></td><td>UGT1A1 (*28、*6)、DPYD、TPMT/NUDT15、G6PD</td><td>Irinotecan/SG、5-FU/capecitabine/S-1、6-MP、rasburicase</td></tr>
+    </tbody></table></div>
+  </section>
+  <section class="view ext" id="v-extravasation">
+    <h2>化療藥品外滲處理原則</h2>
+    <p class="note">整理自 ONS Chemotherapy and Immunotherapy Guidelines、ESMO–EONS Extravasation Guideline (2012) 與各藥仿單。實際處置請依院內外滲作業標準與醫囑執行。</p>
+    <div class="callout"><b>第一時間：</b>立即停止輸注，<b>保留針頭</b>，接空針盡量回抽殘餘藥液後再拔除；勿按壓外滲部位。</div>
+    <h3>一般處理步驟</h3>
+    <ol class="steps">
+      <li><b>停止輸注</b>，保留留置針，回抽殘藥與血液 (約 3–5 mL)。</li>
+      <li><b>拔除</b>周邊留置針 (若有解毒劑須經同管路給予者例外，如 hyaluronidase 可另行皮下注射)。中央靜脈導管外滲請照會外科/影像評估。</li>
+      <li><b>標記範圍</b>：描繪外滲邊界、拍照記錄，評估疼痛、紅腫、硬結、水泡。</li>
+      <li><b>抬高患肢</b> 48 小時，依藥品類別給予<b>冷敷或熱敷</b> (下表)。</li>
+      <li><b>給予解毒劑</b> (若有適應)：dexrazoxane 須於 6 小時內開始。</li>
+      <li><b>通報與記錄</b>：藥名、濃度、估計外滲量、時間、處置；告知醫師並衛教病人。</li>
+      <li><b>追蹤</b>：24 h、48 h、1 週、之後依需要；持續疼痛、潰瘍或壞死 (vesicant 外滲常於 1–4 週後出現) 照會整形外科。</li>
+    </ol>
+    <h3>依外滲分類</h3>
+    <div class="tw"><table class="stack"><thead><tr><th>分類</th><th>定義</th><th>代表藥品</th></tr></thead><tbody>
+      <tr><td class="vcol">Vesicant 起泡劑 (DNA-binding)</td><td>與 DNA 結合，藥物持續殘留組織、反覆傷害，可致壞死潰瘍</td><td>Doxorubicin、Epirubicin、Idarubicin、Daunorubicin、Mitoxantrone、Mitomycin、Dactinomycin、Mechlorethamine、Trabectedin、Carmustine (高濃度)</td></tr>
+      <tr><td class="vcol">Vesicant 起泡劑 (non-DNA-binding)</td><td>不與 DNA 結合，可較快代謝與擴散</td><td>Vincristine、Vinblastine、Vinorelbine、Paclitaxel、(Docetaxel 具 vesicant 性質)</td></tr>
+      <tr><td><b>Irritant 刺激劑</b></td><td>注射部位疼痛、靜脈炎、發炎，一般不致壞死；大量或高濃度外滲可有 vesicant 表現</td><td>Cisplatin、Carboplatin、Oxaliplatin、Etoposide、Irinotecan、Topotecan、Docetaxel、Bendamustine、Dacarbazine、Fluorouracil、PLD、Melphalan、Busulfan</td></tr>
+      <tr><td><b>Non-vesicant</b></td><td>外滲通常不致組織傷害</td><td>單株抗體、Bortezomib、Cyclophosphamide、Ifosfamide、Cytarabine、Gemcitabine、Methotrexate、Pemetrexed、Fludarabine、Bleomycin、Asparaginase、Azacitidine</td></tr>
+    </tbody></table></div>
+    <p class="note">不同文獻分類不完全一致 (如 docetaxel、oxaliplatin、bendamustine、mitoxantrone)，有疑義時以較嚴重分類處理。</p>
+    <h3>各類藥品的敷法與解毒劑</h3>
+    <div class="tw"><table class="stack"><thead><tr><th>藥品</th><th>冷/熱敷</th><th>解毒劑與處置</th></tr></thead><tbody>
+      <tr><td><b>Anthracyclines</b><br>doxorubicin、epirubicin、idarubicin、daunorubicin</td><td><b>冷敷</b> 15–20 分鐘，每日 ≥4 次 ×24–48 h (使用 dexrazoxane 時，輸注前 15 分鐘移除冰敷)</td><td><b>Dexrazoxane</b> IV：1000 mg/m² (6 h 內) D1 → 1000 mg/m² D2 → 500 mg/m² D3 (單日上限 2000/2000/1000 mg)，於<b>對側肢體</b>輸注 1–2 h；CrCl &lt;40 劑量減半。<br>替代：<b>DMSO 99%</b> 外塗 2 倍外滲面積 q8h ×7–14 天 (勿與 dexrazoxane 併用)</td></tr>
+      <tr><td><b>Mitomycin、Dactinomycin</b></td><td><b>冷敷</b></td><td>可考慮 <b>DMSO</b> 外塗 (同上)</td></tr>
+      <tr><td><b>Mitoxantrone</b></td><td><b>冷敷</b></td><td>依 vesicant 處理；DMSO 證據有限</td></tr>
+      <tr><td><b>Vinca alkaloids</b><br>vincristine、vinblastine、vinorelbine</td><td><b>熱敷</b> 15–20 分鐘，每日 ≥4 次 ×24–48 h (促進擴散吸收)；<b>勿冷敷</b></td><td><b>Hyaluronidase</b> 150 units 以 1–6 mL NS 稀釋，分 5 處 (各約 0.2 mL 以上) 環繞外滲區 SC 注射，1 小時內給予為佳</td></tr>
+      <tr><td><b>Paclitaxel</b></td><td><b>冷敷</b> (ONS)</td><td>部分指引建議 hyaluronidase；大量外滲照會</td></tr>
+      <tr><td><b>Docetaxel、Cabazitaxel</b></td><td><b>冷敷</b></td><td>無特定解毒劑；支持性照護</td></tr>
+      <tr><td><b>Oxaliplatin</b></td><td><b>熱敷</b>；<b>避免冷敷</b> (冷會誘發/加重神經毒性)</td><td>無特定解毒劑；部分中心給予局部或全身類固醇</td></tr>
+      <tr><td><b>Etoposide</b> (大量)</td><td><b>熱敷</b></td><td>可考慮 hyaluronidase</td></tr>
+      <tr><td><b>Mechlorethamine</b>、大量高濃度 <b>Cisplatin</b> (&gt;0.4 mg/mL、&gt;20 mL)</td><td><b>冷敷</b></td><td><b>Sodium thiosulfate 1/6 M (約 4%)</b>：每 mg 外滲藥量 2 mL，SC 注射於外滲區。<br>配製：10% 溶液 4 mL + 注射用水 6 mL；院內 25% (12.5 g/50 mL) 約取 1.6 mL + 注射用水 8.4 mL = 10 mL (配製前請與藥劑部再複核)</td></tr>
+      <tr><td><b>Trabectedin</b></td><td>依院內流程</td><td>無特定解毒劑；須經中央靜脈給藥以預防，外滲時照會外科</td></tr>
+      <tr><td><b>Bendamustine、Dacarbazine、Carmustine</b></td><td><b>冷敷</b> (dacarbazine 並避光)</td><td>無特定解毒劑；支持性照護</td></tr>
+      <tr><td><b>Irritant / Non-vesicant</b></td><td>多數<b>冷敷</b> (oxaliplatin、vinca、etoposide 除外，見上)</td><td>抬高患肢、觀察；通常不需解毒劑</td></tr>
+    </tbody></table></div>
+    <div class="callout b"><b>院內可用性：</b>上傳的院內品項清單中<b>未查到</b> dexrazoxane、hyaluronidase、DMSO，口試前建議確認院內外滲急救箱 (extravasation kit) 的實際配置與取得流程。清單中有 Sodium thiosulfate 25% 12.5 g/50 mL (ITHIO2)，Excel 比對備註為「查無有效許可證」。</div>
+    <h3>預防重點</h3>
+    <ul>
+      <li>Vesicant 優先經<b>中央靜脈導管</b>給藥；周邊給藥選前臂大靜脈，避開手背、關節、曾放射/淋巴水腫肢體。</li>
+      <li>給藥前確認<b>回血</b>，vesicant 推注時每 2–5 mL 確認回血；持續輸注 vesicant 原則上不經周邊。</li>
+      <li>多種藥品時，vesicant 先給 (血管最完整時) 或依院內規範；給藥後以 NS 沖管。</li>
+      <li>衛教病人：注射部位疼痛、灼熱、腫脹立即告知。</li>
+    </ul>
+  </section>
+  <section class="view about" id="v-about">
+    <h2>資料說明</h2>
+    <ul>
+      <li><b>院內品項</b>：取自上傳的「醫院品項」與「藥品許可證字號」Excel，篩出抗癌與相關支持性藥品 (不含藥品樣品 Sample)。名稱格式為「學名 (商品名) 規格」。</li>
+      <li><b>台灣仿單</b>：連結 https://mcp.fda.gov.tw/im_detail_1/〈許可證字號〉。Excel 中標註「待確認」或「查無有效許可證」者會以黃色標示，請另行核對。</li>
+      <li><b>美國 FDA 仿單</b>：連結至 DailyMed 依學名搜尋結果。</li>
+      <li><b>健保給付</b>：連結至健保署「藥品給付規定」(第 9 節抗癌瘤藥物請於頁面內查閱)。</li>
+      <li><b>治療線別</b>：依 NCCN 指引 (截至 2026 年中的版本) 與關鍵臨床試驗整理重點，非完整列表；請以最新版 NCCN 與院內化療處方集為準。</li>
+      <li><b>劑量</b>：列出常用標準劑量；較少用或適應症多變的藥品標示「見仿單」。所有劑量請以仿單與醫囑為準，腎肝功能調整請查仿單。</li>
+    </ul>
+    <p class="note" id="stat"></p>
+  </section>
+</main>
+<dialog id="dlg"><button class="close" id="xbtn" aria-label="關閉">×</button><div class="dlg" id="dbody"></div></dialog>
+<script>
+{
+const NHI='https://www.nhi.gov.tw/ch/cp-13108-67ddf-2508-1.html';
+const SHORT={s1:'S-1',tdxd:'T-DXd',tdm1:'T-DM1',nabpaclitaxel:'nab-Paclitaxel',pld:'PLD',nalirinotecan:'nal-IRI',ftd_tpi:'Trifluridine/tipiracil',uft:'UFT',atra:'ATRA',ato:'ATO',oral_azacitidine:'口服 Azacitidine',datodxd:'Dato-DXd',phesgo:'Phesgo (SC)',cpx351:'CPX-351',cart_other:'CD19 CAR-T',bcma_cart:'BCMA CAR-T',relatlimab:'Nivolumab/relatlimab',lu177psma:'Lu-177 PSMA',lu177dotatate:'Lu-177 dotatate',ra223:'Radium-223',netupitant:'NEPA',fluorouracil:'5-FU',cytarabine:'Cytarabine',mercaptopurine:'6-MP',carmustine:'Carmustine',dacarbazine:'Dacarbazine',tisagenlecleucel:'Tisagenlecleucel',zoledronic:'Zoledronic acid',denosumab:'Denosumab',medroxyprogesterone:'Medroxyprogesterone',cabozantinib:'Cabozantinib',everolimus:'Everolimus',azacitidine:'Azacitidine'};
+const EXT={V:'Vesicant',I:'Irritant',N:'Non-vesicant'};
+const LAB1=['一線'],LAB2=['二線','三線','四線','後線','一線/二線','鉑敏感','鉑抗性'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let D={},P={},C=[],R={};
+const $=id=>document.getElementById(id);
+const short=k=>SHORT[k]||(D[k]?D[k].n.replace(/\s*\(.*\)\s*$/,''):k);
+const chip=k=>`<button class="chip${P[k]?'':' out'}" data-k="${esc(k)}">${esc(short(k))}</button>`;
+const prodName=p=>`${p.g}${p.b?` (${p.b})`:''} ${p.s}`.trim();
+const tfda=l=>'https://mcp.fda.gov.tw/im_detail_1/'+encodeURIComponent(l);
+const dm=k=>'https://dailymed.nlm.nih.gov/dailymed/search.cfm?labeltype=all&query='+encodeURIComponent(D[k].n.replace(/\s*\(.*$/,'').split('/')[0].replace(/^Lutetium-177 /,'lutetium Lu 177 '));
+function card(k){
+  const d=D[k],ps=P[k]||[];
+  const prods=ps.length?`<ul class="prod">${ps.map(p=>`<li><div class="pn">${esc(prodName(p))}</div><div class="pm"><span>批價代碼 ${esc(p.c)}</span>${p.l?`<a href="${tfda(p.l)}" target="_blank" rel="noopener">TFDA 仿單：${esc(p.l)}</a>`:'<span>無許可證字號</span>'}${p.f?`<span class="badge b-warn">${esc(p.f)}</span>`:''}</div></li>`).join('')}</ul>`:'<p class="note">此藥不在上傳的院內品項清單中。</p>';
+  const cs=(R[k]||[]).map(id=>{const c=C.find(x=>x.id===id);return c?`<a href="#c-${esc(id)}" data-close>${esc(c.n)}</a>`:''}).join('、');
+  return `<div class="dcard">
+  <div>${ps.length?'<span class="badge b-in">院內品項</span>':'<span class="badge b-out">非院內品項</span>'}${EXT[d.x]?`<span class="badge b-${d.x}">${EXT[d.x]}</span>`:''}<span class="badge b-N">${(CATS.find(x=>x[0]===d.t)||['',''])[1]}</span><span class="note">${esc(d.c)}</span></div>
+  ${prods}
+  <dl><dt>常用劑量</dt><dd>${esc(d.d)}</dd><dt>重點副作用</dt><dd>${esc(d.a)}</dd>${d.o?`<dt>備註</dt><dd>${esc(d.o)}</dd>`:''}${cs?`<dt>相關癌別</dt><dd>${cs}</dd>`:''}</dl>
+  <div class="links"><a href="${dm(k)}" target="_blank" rel="noopener">美國 FDA 仿單 (DailyMed)</a>${ps.length?'':`<a href="https://info.fda.gov.tw/MLMS/H0001.aspx" target="_blank" rel="noopener">TFDA 許可證查詢</a>`}<a href="${NHI}" target="_blank" rel="noopener">健保給付規定</a></div></div>`;
+}
+function openDrug(k){if(!D[k])return;$('dbody').innerHTML=`<h2>${esc(D[k].n)}</h2>`+card(k);const g=$('dlg');if(g.showModal&&!g.open)g.showModal();}
+function renderIdx(cur){
+  let h='',g='';
+  for(const c of C){if(c.g!==g){g=c.g;h+=`<h4>${esc(g)}</h4>`}h+=`<a href="#c-${esc(c.id)}" class="${c.id===cur?'on':''}">${esc(c.n)}</a>`}
+  $('idx').innerHTML=h;
+}
+function lc(l){return LAB1.includes(l)?'l1':LAB2.includes(l)?'l2':''}
+function renderCancer(id){
+  const c=C.find(x=>x.id===id)||C[0];renderIdx(c.id);
+  $('sheet').innerHTML=`<p class="grp">${esc(c.g)}</p><h2>${esc(c.n)}</h2>`+c.s.map(s=>`<div class="sec"><h3>${esc(s.t)}</h3>${s.r.map(([l,t])=>`<div class="row"><span class="lab ${lc(l)}">${esc(l)}</span><div>${esc(t).replace(/\{(\w+)\}/g,(m,k)=>chip(k))}</div></div>`).join('')}</div>`).join('');
+}
+let filt='all',cat='all';
+const CATS=[['CH','細胞毒性化療'],['H','賀爾蒙治療'],['SM','小分子標靶'],['AB','抗體 / ADC / 雙特異性'],['IO','免疫 / 細胞 / 放射'],['O','其他 (支持性、解毒劑)']];
+function hay(k){const d=D[k];return (k+' '+d.n+' '+d.c+' '+(P[k]||[]).map(p=>p.c+' '+prodName(p)).join(' ')+' '+(R[k]||[]).map(id=>(C.find(c=>c.id===id)||{}).n).join(' ')).toLowerCase()}
+const HAY={};
+function renderList(){
+  const q=$('q').value.trim().toLowerCase();
+  const ks=Object.keys(D).filter(k=>{
+    if(cat!=='all'&&D[k].t!==cat)return false;
+    if(filt==='in'&&!P[k])return false;if(filt==='out'&&P[k])return false;if((filt==='V'||filt==='I')&&D[k].x!==filt)return false;
+    return !q||HAY[k].includes(q);
+  }).sort((a,b)=>short(a).localeCompare(short(b),'en'));
+  $('cnt').textContent=`${ks.length} 種藥品`+(q?`，符合「${$('q').value.trim()}」`:'');
+  const item=k=>{const ps=P[k]||[];return `<details class="drug"><summary><span><span class="nm">${esc(D[k].n)}</span>${ps.map(p=>`<span class="pl">${esc(prodName(p))}</span>`).join('')}<span class="pl">${esc(D[k].c)}</span></span><span>${ps.length?'<span class="badge b-in">院內</span>':'<span class="badge b-out">非院內品項</span>'}${EXT[D[k].x]?`<span class="badge b-${D[k].x}">${D[k].x}</span>`:''}</span></summary><div class="body">${card(k)}</div></details>`};
+  $('list').innerHTML=ks.length?CATS.map(([c,n])=>{const g=ks.filter(k=>D[k].t===c);if(!g.length)return '';const ni=g.filter(k=>P[k]).length;return `<h3 class="cath">${n}<small>${g.length} 種 · 院內 ${ni}</small></h3>`+g.map(item).join('')}).join(''):'<p class="note">找不到符合的藥品，試試學名、商品名或批價代碼。</p>';
+}
+function route(){
+  const h=location.hash.slice(1)||'cancer';
+  let v=h.startsWith('c-')?'cancer':h;if(!['cancer','drugs','calc','labs','extravasation','about'].includes(v))v='cancer';
+  document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
+  document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
+  if(v==='cancer'){renderCancer(h.startsWith('c-')?h.slice(2):(C[0]&&C[0].id));if(h.startsWith('c-'))window.scrollTo(0,0)}
+  if(v==='drugs')renderList();
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.chip[data-k]');if(b){e.preventDefault();openDrug(b.dataset.k);return}
+  if(e.target.closest('[data-close]')){$('dlg').close()}
+  const cb=e.target.closest('#cat button');if(cb){cat=cb.dataset.c;document.querySelectorAll('#cat button').forEach(x=>x.classList.toggle('on',x===cb));renderList()}
+  const f=e.target.closest('#flt button');if(f){filt=f.dataset.f;document.querySelectorAll('#flt button').forEach(x=>x.classList.toggle('on',x===f));renderList()}
+});
+$('xbtn').addEventListener('click',()=>$('dlg').close());
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
+$('q').addEventListener('input',()=>{if(location.hash!=='#drugs')location.hash='drugs';else renderList()});
+window.addEventListener('hashchange',route);
+fetch('data.json').then(r=>r.json()).then(j=>{D=j.D;P=j.P;C=j.C;R=j.R;for(const k in D)HAY[k]=hay(k);
+  const np=Object.values(P).reduce((a,b)=>a+b.length,0);
+  $('stat').textContent=`收錄 ${Object.keys(D).length} 種藥品 (院內 ${Object.keys(P).length} 種成分、${np} 個品項；非院內 ${Object.keys(D).length-Object.keys(P).length} 種)，${C.length} 種癌別。`;
+  route();}).catch(()=>{$('sheet').innerHTML='<p>資料載入失敗，請重新整理頁面。</p>';route()});
+}
+</script>
+</body>
+</html>

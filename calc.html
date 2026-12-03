@@ -1,0 +1,1215 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>抗癌藥物劑量計算器</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: 左欄病人輸入（桌機黏附），右欄 指數 → 腎功能基準 → 檢核 → 院內癌症藥品清單（分類／劑型／癌別篩選） */
+:root{
+  --bg:#F5F4F7; --panel:#FFFFFF; --ink:#1E1A24; --muted:#6A6373; --line:#E3DFE8;
+  --accent:#5D2C74; --accent-soft:#EFE6F4; --accent-ink:#FFFFFF;
+  --ok:#1F7A4D; --ok-soft:#E3F3EA; --warn:#9A5B00; --warn-soft:#FFF1D6; --bad:#B3261E; --bad-soft:#FCE4E2; --info:#2D5B8A; --info-soft:#E4EEF8;
+  --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --f-num:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141118; --panel:#1E1A24; --ink:#EDE8F2; --muted:#A79FB2; --line:#352E3D;
+  --accent:#C79BE0; --accent-soft:#33263D; --accent-ink:#1A1320;
+  --ok:#6FD3A0; --ok-soft:#173326; --warn:#F2B654; --warn-soft:#3A2A10; --bad:#FF8A80; --bad-soft:#3E1A18; --info:#8DB8E6; --info-soft:#18283A; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141118; --panel:#1E1A24; --ink:#EDE8F2; --muted:#A79FB2; --line:#352E3D;
+  --accent:#C79BE0; --accent-soft:#33263D; --accent-ink:#1A1320;
+  --ok:#6FD3A0; --ok-soft:#173326; --warn:#F2B654; --warn-soft:#3A2A10; --bad:#FF8A80; --bad-soft:#3E1A18; --info:#8DB8E6; --info-soft:#18283A; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.55;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 40px}
+.wrap{max-width:1360px;margin:0 auto}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;padding-block:22px 14px;border-bottom:2px solid var(--accent)}
+.brand h1{margin:0;font-size:26px;font-weight:900;letter-spacing:.02em;text-wrap:balance}
+.brand .tag{font-family:var(--f-num);font-size:11.5px;letter-spacing:.18em;color:var(--accent);font-weight:600;margin-top:2px}
+.brand .sub{color:var(--muted);font-size:12.5px;margin-top:4px}
+.sample{background:var(--warn-soft);color:var(--warn);border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:500}
+.grid{display:grid;grid-template-columns:minmax(300px,370px) minmax(0,1fr);gap:20px;margin-top:18px;align-items:start}
+@media (max-width:960px){.grid{grid-template-columns:minmax(0,1fr)}}
+aside.inputs{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;display:flex;flex-direction:column;gap:12px;padding-right:2px}
+@media (max-width:960px){aside.inputs{position:static;max-height:none;overflow:visible}}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.sec h2{margin:0 0 10px;font-size:14px;font-weight:700;display:flex;align-items:baseline;gap:8px}
+.sec h2 small{font-weight:400;color:var(--muted);font-size:11.5px}
+.sec h2 .req{color:var(--bad);font-size:11px;font-weight:500}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px 10px}
+.fields .full{grid-column:1/-1}
+label.f{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px;row-gap:3px;font-size:12px;color:var(--muted);min-width:0}
+.fields label.f>input,.fields label.f>select{flex:1 0 100%}
+[hidden]{display:none!important}
+label.f span.u{font-family:var(--f-num);font-size:10.5px;color:var(--muted)}
+input[type=number],input[type=text],select{width:100%;font:inherit;font-family:var(--f-num);font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px 9px;min-width:0}
+select{font-family:var(--f-body);font-size:13px}
+input:focus-visible,select:focus-visible,button:focus-visible,.chip:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.seg{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{flex:1;border:0;background:var(--bg);color:var(--ink);font:inherit;padding:7px 0;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.chk{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ink);cursor:pointer}
+.chk input{accent-color:var(--accent);width:16px;height:16px}
+.hint{font-size:11.5px;color:var(--muted);margin-top:6px}
+main{display:flex;flex-direction:column;gap:16px;min-width:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.idx{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;min-width:0}
+.idx .k{font-size:11.5px;color:var(--muted)}
+.idx .v{font-family:var(--f-num);font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
+.idx .v small{font-size:11px;color:var(--muted);font-weight:400;margin-left:3px}
+.idx .s{font-size:11px;color:var(--muted)}
+.renal{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.rbtn{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;cursor:pointer;color:var(--ink);font:inherit;display:flex;flex-direction:column;gap:2px;min-width:0}
+.rbtn[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)}
+.rbtn .k{font-size:12px;font-weight:700}
+.rbtn .v{font-family:var(--f-num);font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.rbtn .v small{font-size:11px;color:var(--muted);font-weight:400}
+.rbtn .s{font-size:11px;color:var(--muted)}
+.blockhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:8px}
+.blockhead h3{margin:0;font-size:15px;font-weight:700}
+.blockhead p{margin:0;font-size:12px;color:var(--muted)}
+.alerts{display:flex;flex-wrap:wrap;gap:8px}
+.al{display:flex;gap:6px;align-items:center;border-radius:7px;padding:6px 10px;font-size:12.5px}
+.al b{font-family:var(--f-num)}
+.al.bad{background:var(--bad-soft);color:var(--bad)} .al.warn{background:var(--warn-soft);color:var(--warn)} .al.ok{background:var(--ok-soft);color:var(--ok)} .al.info{background:var(--info-soft);color:var(--info)}
+.filters{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.row .lbl{font-size:11.5px;color:var(--muted);min-width:44px;flex:none;white-space:nowrap}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 11px;font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.chip .n{font-family:var(--f-num);font-size:10.5px;opacity:.75;margin-left:4px}
+.chip.sm{font-size:12px;padding:3px 9px}
+.searchbox{flex:1;min-width:160px}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.regimen{background:var(--panel);border:1px solid var(--accent);border-radius:var(--r);padding:12px}
+.regimen table{width:100%;border-collapse:collapse;font-size:12.5px}
+.regimen th,.regimen td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.regimen td.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.tbl{overflow-x:auto}
+.btn{border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);border-radius:7px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.group-h{font-size:13px;font-weight:700;color:var(--accent);margin:8px 0 6px;display:flex;align-items:center;gap:8px}
+.group-h::after{content:"";flex:1;height:1px;background:var(--line)}
+.sub-h{font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 6px}
+.list{display:flex;flex-direction:column;gap:8px}
+.drug{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);min-width:0}
+.drug.sel{border-color:var(--accent)}
+.dh{display:grid;grid-template-columns:auto minmax(0,1.5fr) minmax(0,1.6fr) auto;gap:10px;align-items:center;padding:10px 12px}
+@media (max-width:720px){.dh{grid-template-columns:auto minmax(0,1fr) auto}.dh .dose{grid-column:2/-1}}
+.dh .nm{min-width:0}
+.dh .nm b{font-size:14.5px}
+.dh .nm .br{color:var(--muted);font-size:12px;margin-left:4px}
+.dh .nm .meta{font-size:11px;color:var(--muted);font-family:var(--f-num)}
+.pills{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.pill{font-size:10.5px;border-radius:5px;padding:1px 6px;font-weight:500;white-space:nowrap}
+.pill.inj{background:var(--info-soft);color:var(--info)} .pill.po{background:var(--ok-soft);color:var(--ok)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.info{background:var(--accent-soft);color:var(--accent)}
+.dose{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.dose .inp{display:flex;align-items:center;gap:4px}
+.dose .inp input{width:78px;padding:5px 7px;font-size:13.5px}
+.dose .inp .u{font-family:var(--f-num);font-size:11.5px;color:var(--muted)}
+.dose .res{font-family:var(--f-num);font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.dose .res small{font-size:11px;color:var(--muted);font-weight:400}
+.dose .res.bad{color:var(--bad)}
+.dose .flat{font-size:12.5px;color:var(--muted)}
+.exp{border:0;background:transparent;color:var(--muted);font-size:18px;cursor:pointer;padding:2px 6px;border-radius:6px}
+.exp:hover{background:var(--bg)}
+.dd{border-top:1px dashed var(--line);padding:12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:720px){.dd{grid-template-columns:minmax(0,1fr)}}
+.dd h4{margin:0 0 6px;font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.04em}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;font-size:12.5px}
+.kv dt{color:var(--muted)} .kv dd{margin:0;font-family:var(--f-num);font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:anywhere}
+.adj{display:flex;flex-direction:column;gap:6px}
+.adj .a{border-radius:7px;padding:6px 9px;font-size:12.5px}
+.adj .a.bad{background:var(--bad-soft);color:var(--bad)} .adj .a.warn{background:var(--warn-soft);color:var(--warn)} .adj .a.ok{background:var(--ok-soft);color:var(--ok)} .adj .a.info{background:var(--info-soft);color:var(--info)}
+.ess{margin-top:12px;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg)}
+.ess h4{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.chk{font-size:11px;font-weight:500;border-radius:999px;padding:2px 8px}
+.chk.no{background:var(--warn-soft);color:var(--warn)} .chk.yes{background:var(--ok-soft);color:var(--ok)}
+.ess .kv dd{font-family:var(--f-body)}
+.srcl{font-size:12px;margin-top:8px;color:var(--muted)} .srcl a{color:var(--accent);font-weight:700}
+.notes{margin:0;padding-left:18px;font-size:12.5px;color:var(--ink)}
+.review{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.review input{width:100px}
+.verdict{font-size:12.5px;border-radius:7px;padding:4px 9px;font-family:var(--f-num)}
+.verdict.ok{background:var(--ok-soft);color:var(--ok)} .verdict.warn{background:var(--warn-soft);color:var(--warn)} .verdict.bad{background:var(--bad-soft);color:var(--bad)}
+.selbox{width:18px;height:18px;accent-color:var(--accent)}
+.empty{padding:20px;text-align:center;color:var(--muted);background:var(--panel);border:1px dashed var(--line);border-radius:var(--r)}
+footer{margin-top:28px;font-size:11.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px;max-width:90ch}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-size:13px}
+textarea.copyfb{width:100%;height:120px;font-family:var(--f-num);font-size:12px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:7px;margin-top:8px}
+@media (prefers-reduced-motion:no-preference){.drug{transition:border-color .15s}}
+</style>
+
+<div class="wrap">
+<header class="top">
+  <div class="brand">
+    <h1>抗癌藥物劑量計算器</h1>
+    <div class="tag">BSA · CALVERT · RENAL · HEPATIC · ESSENTIAL INFO</div>
+    <div class="sub">成人抗癌藥物劑量、仿單必要資訊與處方審核 · 藥品清單取自院內品項</div>
+  </div>
+  <div class="sample">目前為範例病人數據，請改成實際病人數值</div>
+</header>
+
+<div class="grid">
+<aside class="inputs" aria-label="病人資料">
+  <section class="sec">
+    <h2>基本資料 <span class="req">必填</span></h2>
+    <div class="fields">
+      <label class="f">年齡 <span class="u">歲</span><input id="age" type="number" value="62" min="18" max="110"></label>
+      <div class="f"><span style="font-size:12px;color:var(--muted)">性別</span>
+        <div class="seg" role="group" aria-label="性別"><button id="sexM" type="button" aria-pressed="false">男</button><button id="sexF" type="button" aria-pressed="true">女</button></div></div>
+      <label class="f">身高 <span class="u">cm</span><input id="ht" type="number" value="156" step="0.1"></label>
+      <label class="f">實際體重 TBW <span class="u">kg</span><input id="wt" type="number" value="68" step="0.1"></label>
+      <label class="f">Serum Cr <span class="u">mg/dL</span><input id="scr" type="number" value="0.9" step="0.01"></label>
+      <label class="f">Scr 最低值 <span class="u">mg/dL（選填）</span><input id="scrfloor" type="number" placeholder="例 0.7" step="0.1"></label>
+    </div>
+    <p class="hint">Scr 最低值：部分院所對 Scr 過低者以 0.7–1.0 取代以免高估 CrCl，留空則不套用。</p>
+  </section>
+
+  <section class="sec">
+    <h2>肝功能與血球 <small>給藥前檢核</small></h2>
+    <div class="fields">
+      <label class="f">T-bilirubin <span class="u">mg/dL</span><input id="bili" type="number" value="0.7" step="0.1"></label>
+      <label class="f">Bilirubin ULN <span class="u">mg/dL</span><input id="biliuln" type="number" value="1.2" step="0.1"></label>
+      <label class="f">AST <span class="u">U/L</span><input id="ast" type="number" value="26"></label>
+      <label class="f">ALT <span class="u">U/L</span><input id="alt" type="number" value="31"></label>
+      <label class="f">AST/ALT ULN <span class="u">U/L</span><input id="tuln" type="number" value="40"></label>
+      <label class="f">Child-Pugh<select id="child"><option value="">未評估</option><option value="A">A</option><option value="B">B</option><option value="C">C</option></select></label>
+      <label class="f">ANC <span class="u">/µL</span><input id="anc" type="number" value="3200" step="100"></label>
+      <label class="f">PLT <span class="u">×10³/µL</span><input id="plt" type="number" value="218"></label>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>臨床狀態</h2>
+    <div class="fields">
+      <label class="f full">腎臟替代療法<select id="rrt"><option value="none">無</option><option value="hd">ESRD 間歇性血液透析 (iHD)</option><option value="pd">腹膜透析 (PD)</option><option value="crrt">CRRT</option></select></label>
+      <label class="f">UGT1A1<select id="ugt"><option value="na">未檢測</option><option value="wt">*1/*1</option><option value="het">*1/*28 或 *1/*6</option><option value="hom">*28/*28、*6/*6 或 *6/*28</option></select></label>
+      <label class="f">DPYD<select id="dpyd"><option value="na">未檢測</option><option value="nm">正常代謝</option><option value="im">中間代謝 (AS 1–1.5)</option><option value="pm">不良代謝 (AS 0–0.5)</option></select></label>
+      <label class="chk full"><input id="aki" type="checkbox"> Scr 不穩定／AKI（估算公式不可靠）</label>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>計算設定</h2>
+    <div class="fields">
+      <label class="f">BSA 公式<select id="bsaf"><option value="mos">Mosteller</option><option value="dub">DuBois</option></select></label>
+      <label class="f">BSA 上限<select id="bsacap"><option value="0">不設限（ASCO 建議）</option><option value="2">2.0 m²</option><option value="2.2">2.2 m²</option></select></label>
+      <label class="f">mg/kg 體重基準<select id="kgw"><option value="tbw">TBW 實際體重</option><option value="ibw">IBW 理想體重</option><option value="adj">AdjBW 校正體重</option></select></label>
+      <label class="f">整瓶取整容許<select id="tol"><option value="0.05">±5%</option><option value="0.1">±10%</option><option value="0">不取整</option></select></label>
+      <label class="chk full"><input id="apply" type="checkbox" checked> 自動套用建議的腎／肝／基因調整</label>
+    </div>
+  </section>
+</aside>
+
+<main>
+  <section>
+    <div class="blockhead"><h3>體重與指數</h3><p id="bwnote"></p></div>
+    <div class="cards" id="idxCards"></div>
+  </section>
+
+  <section>
+    <div class="blockhead"><h3>腎功能 <span style="font-weight:400;color:var(--muted);font-size:12px">點選作為劑量與 Calvert 的計算基準</span></h3><p>CrCl 以 Cockcroft-Gault；eGFR 以 CKD-EPI 2021（無種族係數）</p></div>
+    <div class="renal" id="renalCards"></div>
+  </section>
+
+  <section>
+    <div class="blockhead"><h3>給藥前檢核</h3><p>門檻為常用參考值，實際以各療程規範為準</p></div>
+    <div class="alerts" id="alerts"></div>
+  </section>
+
+  <section class="regimen" id="regimenBox">
+    <div class="blockhead"><h3>本次處方 <span id="regCount" style="font-family:var(--f-num);font-weight:400;color:var(--muted)"></span></h3>
+      <div class="row"><button class="btn ghost" type="button" id="clearReg">清除</button><button class="btn" type="button" id="copyReg">複製審核摘要</button></div></div>
+    <div class="row" style="margin-bottom:8px"><span class="lbl">常用處方</span><div class="presets" id="presets"></div></div>
+    <div class="tbl" id="regTable"></div>
+    <div id="copyFallback"></div>
+  </section>
+
+  <section class="filters" aria-label="藥品篩選">
+    <div class="row"><span class="lbl">分類</span><div class="row" id="fCat"></div></div>
+    <div class="row" id="subRow"><span class="lbl">子分類</span><div class="row" id="fSub"></div></div>
+    <div class="row"><span class="lbl">劑型</span><div class="row" id="fForm"></div>
+      <span class="lbl" style="margin-left:10px">癌別</span><select id="fCancer" style="width:auto"></select>
+      <input id="fq" class="searchbox" type="text" placeholder="搜尋學名、商品名或批價代碼">
+    </div>
+    <p class="hint" style="margin:0">藥品卡上的標籤會依目前病人狀態即時變化；點右側箭頭展開劑量依據、調整建議與處方審核。</p>
+  </section>
+
+  <section id="drugList"></section>
+</main>
+</div>
+
+<footer>
+  本工具僅供臨床專業人員參考。劑量調整規則整理自各藥仿單及常用參考文獻（如 Krens SD et al. Lancet Oncol 2019；Kintzel PE, Cancer Treat Rev 1995；CPIC UGT1A1/DPYD 指引），不同療程規範可能不同。所有劑量須由醫師與藥師依院內化療規範、最新仿單與病人臨床狀況確認後使用。
+</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const R=(pct,tag,msg,lvl)=>({pct,tag,msg,lvl:lvl||'warn'});
+const AVOID=(tag,msg)=>R(0,tag,msg,'bad');
+const fmt=(x,d)=>{if(x==null||!isFinite(x))return '—';d=d==null?(Math.abs(x)<10?2:Math.abs(x)<100?1:0):d;return Number(x.toFixed(d)).toLocaleString('en-US',{maximumFractionDigits:d});};
+const pctStr=p=>Math.round(p*100)+'%';
+
+/* ---------- 癌別 ---------- */
+const CANCERS={lung:'肺癌',breast:'乳癌',crc:'大腸直腸癌',ugi:'胃／食道癌',hbp:'肝膽胰癌',hn:'頭頸癌',gyn:'婦癌',gu:'泌尿道癌',pros:'攝護腺癌',lym:'淋巴瘤',leu:'白血病／MDS',mm:'多發性骨髓瘤',mpn:'骨髓增生性腫瘤',sar:'肉瘤／GIST',cns:'腦瘤',mel:'黑色素瘤',neuro:'神經內分泌瘤',sup:'支持性治療'};
+
+/* ---------- 分類 ---------- */
+const CATS=[
+ {id:'chemo',n:'傳統化療',subs:{plat:'鉑金類',mt:'微管作用劑',am:'抗代謝物',alk:'烷化劑',anth:'蒽環類／抗腫瘤抗生素',topo:'拓撲異構酶抑制劑',oc:'其他細胞毒性'}},
+ {id:'target',n:'標靶治療',subs:{egfr:'EGFR TKI',alk:'ALK／ROS1／MET／RET',her2:'HER2',adc:'抗體藥物複合體 ADC',vegf:'抗血管新生／多激酶',egfrmab:'EGFR 單株抗體',cdk:'CDK4/6、PI3K/AKT/mTOR',parp:'PARP 抑制劑',braf:'BRAF／MEK／FGFR',heme:'血液腫瘤標靶',mab:'其他單株抗體'}},
+ {id:'io',n:'免疫療法',subs:{pd1:'PD-1',pdl1:'PD-L1',ctla4:'CTLA-4',bite:'雙特異性抗體',imid:'免疫調節劑 IMiD',oio:'其他免疫療法'}},
+ {id:'other',n:'其他',subs:{horm:'荷爾蒙治療',supp:'支持性／解毒',emesis:'止吐'}}
+];
+
+/* ---------- 腎功能規則輔助 ---------- */
+function crBands(c,bands){ // bands: [[minCrCl, pct, tag, msg, lvl]] 由高到低
+  for(const b of bands){ if(c.crcl>=b[0]) return b[1]===1?null:(b[1]===0?AVOID(b[2],b[3]):R(b[1],b[2],b[3],b[4])); }
+  return null;
+}
+const lenaRen=c=>c.rrt==='hd'||c.rrt==='pd'?R(null,'腎 調整','ESRD/透析：MM 建議 5 mg QD（透析日於透析後給）','warn'):c.crcl<30?R(null,'腎 調整','CrCl <30（非透析）：MM 建議 15 mg q48h','warn'):c.crcl<60?R(null,'腎 調整','CrCl 30–59：MM 建議 10 mg QD','warn'):null;
+
+/* ---------- 藥品資料（院內品項） ----------
+ st: [劑量, 批價代碼, 標示]；u: 劑量單位；d: 預設；p: 常用劑量 */
+const DRUGS=[
+/* 鉑金類 */
+{id:'cis',n:'Cisplatin',br:'Kemoplat',c:'chemo',s:'plat',f:'inj',ca:['lung','hn','gu','gyn','ugi','sar'],st:[[50,'ICISP0']],u:'mg/m²',d:75,p:[75,70,100,40,20],
+ ren:c=>crBands(c,[[60,1],[45,.75,'腎 75%','CrCl 45–59 mL/min：建議給 75%'],[30,.5,'腎 50%','CrCl 30–44 mL/min：建議給 50%'],[0,0,'腎 避免','CrCl <30 mL/min：避免使用，考慮改 carboplatin']]),
+ nt:['給藥前後充分水化，監測 Mg、K、尿量','高致吐性：NK1 + 5-HT3 + dexamethasone ± olanzapine','累積性耳毒性、周邊神經病變']},
+{id:'carbo',n:'Carboplatin',br:'Kemocarb',c:'chemo',s:'plat',f:'inj',ca:['lung','gyn','breast','hn','gu'],st:[[150,'ICARB1'],[450,'ICARB4']],u:'AUC',d:5,p:[5,6,4,2],
+ nt:['Calvert：劑量 (mg) = AUC × (GFR + 25)','GFR 上限 125 mL/min，故最大劑量 = AUC × 150 mg','Scr 以 IDMS 測定且數值偏低時，建議設定 Scr 最低值','過敏反應風險隨療程數增加（≥ 第 7 次）']},
+{id:'oxali',n:'Oxaliplatin',br:'Oxalip',c:'chemo',s:'plat',f:'inj',ca:['crc','ugi','hbp'],st:[[100,'IOXAL1']],u:'mg/m²',d:85,p:[85,130,100],
+ ren:c=>c.crcl<30?R(65/85,'腎 調整','CrCl <30 mL/min：起始劑量降為 65 mg/m²（以 85 mg/m² 換算約 76%）'):null,
+ nt:['僅能以 D5W 稀釋，不可與 NaCl 混合','急性冷誘發神經病變：避免冷飲冷物','累積性感覺神經病變']},
+/* 微管作用劑 */
+{id:'pacli',n:'Paclitaxel',br:'Phyxol',c:'chemo',s:'mt',f:'inj',ca:['lung','breast','gyn','ugi','hn'],st:[[150,'IPACL1','150 mg/25 mL']],u:'mg/m²',d:175,p:[175,135,80,200],
+ hep:c=>(c.astx>=10||c.bx>5)?AVOID('肝 避免','AST ≥10×ULN 或 bilirubin >5×ULN：不建議使用'):c.bx>2?R(90/175,'肝 51%','Bilirubin 2.01–5×ULN：建議 90 mg/m²（3 小時輸注）','bad'):c.bx>1.25?R(135/175,'肝 77%','Bilirubin 1.26–2×ULN：建議 135 mg/m²（3 小時輸注）'):null,
+ nt:['前置給藥：dexamethasone、H1、H2 阻斷劑','使用 non-PVC 輸液組及 0.22 µm 濾器','每週 80 mg/m² 療程的肝功能調整請另依療程規範']},
+{id:'nabp',n:'Nab-paclitaxel',br:'Abraxane',c:'chemo',s:'mt',f:'inj',ca:['breast','hbp','lung'],st:[[100,'IABRA1']],u:'mg/m²',d:125,p:[125,100,260],
+ hep:c=>c.bx>5||c.astx>10?AVOID('肝 避免','Bilirubin >5×ULN 或 AST >10×ULN：不建議使用'):c.bx>1.5?R(.8,'肝 減量','Bilirubin >1.5×ULN：乳癌建議起始 200 mg/m²（q3w）；胰臟癌中重度肝功能不全不建議'):null,
+ nt:['不可與 paclitaxel 互換','不需抗過敏前置給藥']},
+{id:'doce',n:'Docetaxel',br:'Taxotere',c:'chemo',s:'mt',f:'inj',ca:['breast','lung','pros','ugi','hn'],st:[[20,'IDOCE4','20 mg/mL']],u:'mg/m²',d:75,p:[75,60,100,35],
+ hep:c=>c.bx>1?AVOID('肝 避免','Bilirubin >ULN：一般不應使用'):(c.astx>1.5)?R(null,'肝 注意','AST/ALT >1.5×ULN：若同時 ALP >2.5×ULN 不建議使用','warn'):null,
+ nt:['前置 dexamethasone 8 mg BID × 3 天（預防體液滯留）','嗜中性白血球低下發燒風險高，考慮 G-CSF']},
+{id:'caba',n:'Cabazitaxel',br:'Jevtana',c:'chemo',s:'mt',f:'inj',ca:['pros'],st:[[60,'ICABA6','60 mg/1.5 mL']],u:'mg/m²',d:25,p:[25,20],
+ hep:c=>c.bx>3?AVOID('肝 禁用','Bilirubin >3×ULN：禁用'):c.bx>1.5?R(15/25,'肝 60%','Bilirubin >1.5–3×ULN：建議 15 mg/m²','bad'):(c.bx>1||c.astx>1.5)?R(20/25,'肝 80%','Bilirubin >1–1.5×ULN 或 AST >1.5×ULN：建議 20 mg/m²'):null,
+ nt:['建議預防性 G-CSF','前置 H1、H2 阻斷劑及類固醇']},
+{id:'eribu',n:'Eribulin',br:'Halaven',c:'chemo',s:'mt',f:'inj',ca:['breast','sar'],st:[[1,'IERIB1','1 mg/2 mL']],u:'mg/m²',d:1.4,p:[1.4,1.1],
+ ren:c=>c.crcl<50&&c.crcl>=15?R(1.1/1.4,'腎 79%','CrCl 15–49 mL/min：建議 1.1 mg/m²'):c.crcl<15?R(null,'腎 資料不足','CrCl <15：資料不足','warn'):null,
+ hep:c=>c.child==='C'?AVOID('肝 避免','Child-Pugh C：無資料，避免'):c.child==='B'?R(.7/1.4,'肝 50%','Child-Pugh B：建議 0.7 mg/m²','bad'):c.child==='A'?R(1.1/1.4,'肝 79%','Child-Pugh A：建議 1.1 mg/m²'):null,
+ nt:['Day 1、8，每 21 天']},
+{id:'vcr',n:'Vincristine',br:'',c:'chemo',s:'mt',f:'inj',ca:['lym','leu','sar','cns'],st:[[1,'IVINC1']],u:'mg/m²',d:1.4,p:[1.4,1.5],max:2,
+ hep:c=>c.bili>3?AVOID('肝 避免','Bilirubin >3 mg/dL：建議避免或大幅減量'):c.bili>=1.5?R(.5,'肝 50%','Bilirubin 1.5–3 mg/dL：建議給 50%'):null,
+ nt:['單次劑量上限 2 mg（依療程規範）','僅限靜脈注射，誤打脊髓腔會致命','發泡性藥物']},
+{id:'vbl',n:'Vinblastine',br:'',c:'chemo',s:'mt',f:'inj',ca:['lym','gu'],st:[[10,'IVINB1']],u:'mg/m²',d:6,p:[6],
+ hep:c=>c.bili>3?R(.5,'肝 50%','Bilirubin >3 mg/dL：建議給 50%'):null,nt:['僅限靜脈注射，誤打脊髓腔會致命','發泡性藥物']},
+{id:'vnr',n:'Vinorelbine',br:'Navelbine',c:'chemo',s:'mt',f:'inj',ca:['lung','breast'],st:[[10,'IVINO1','10 mg/mL']],u:'mg/m²',d:25,p:[25,30,20],
+ hep:c=>c.bili>3?R(.25,'肝 25%','Bilirubin >3 mg/dL：建議給 25%','bad'):c.bili>2?R(.5,'肝 50%','Bilirubin 2.1–3 mg/dL：建議給 50%'):null,nt:['發泡性藥物，6–10 分鐘內推注後沖管']},
+{id:'vnrpo',n:'Vinorelbine',br:'Vinobin',c:'chemo',s:'mt',f:'po',ca:['lung','breast'],st:[[20,'OVINO2','20 mg cap'],[30,'OVINO3','30 mg cap']],u:'mg/m²',d:60,p:[60,80],freq:'每週一次',
+ hep:c=>c.bili>3?R(.25,'肝 25%','Bilirubin >3 mg/dL：建議給 25%','bad'):c.bili>2?R(.5,'肝 50%','Bilirubin 2.1–3 mg/dL：建議給 50%'):null,
+ nt:['口服 60 mg/m² 約等同靜脈 25 mg/m²','膠囊整粒吞服，勿咀嚼']},
+/* 抗代謝物 */
+{id:'fu',n:'5-Fluorouracil 推注',br:'',c:'chemo',s:'am',f:'inj',ca:['crc','ugi','hbp','hn','breast'],st:[[1000,'I5FLU1','1000 mg/20 mL']],u:'mg/m²',d:400,p:[400,500],
+ hep:c=>c.bili>5?AVOID('肝 避免','Bilirubin >5 mg/dL：避免使用'):null,
+ gen:c=>c.dpyd==='pm'?AVOID('DPYD 避免','DPYD 不良代謝：避免使用 fluoropyrimidine'):c.dpyd==='im'?R(.5,'DPYD 50%','DPYD 中間代謝：起始劑量 50%，依耐受度調升'):null,
+ nt:['mFOLFOX6／FOLFIRI 推注劑量']},
+{id:'fuci',n:'5-Fluorouracil 連續輸注',br:'',c:'chemo',s:'am',f:'inj',ca:['crc','ugi','hbp','hn'],st:[[1000,'I5FLU1','1000 mg/20 mL']],u:'mg/m²',d:2400,p:[2400,1000,750],
+ hep:c=>c.bili>5?AVOID('肝 避免','Bilirubin >5 mg/dL：避免使用'):null,
+ gen:c=>c.dpyd==='pm'?AVOID('DPYD 避免','DPYD 不良代謝：避免使用 fluoropyrimidine'):c.dpyd==='im'?R(.5,'DPYD 50%','DPYD 中間代謝：起始劑量 50%，依耐受度調升'):null,
+ nt:['2400 mg/m² 為 46 小時總量；1000 mg/m²/day 為 d1–4 或 d1–5 每日量','注意輸注幫浦流速設定']},
+{id:'cape',n:'Capecitabine',br:'Calveda',c:'chemo',s:'am',f:'po',ca:['crc','breast','ugi','hbp'],st:[[500,'OCAPE5','500 mg tab']],u:'mg/m²',d:1000,p:[1000,1250,825,625],freq:'BID（每次劑量）',
+ ren:c=>crBands(c,[[51,1],[30,.75,'腎 75%','CrCl 30–50 mL/min：建議給 75%'],[0,0,'腎 禁用','CrCl <30 mL/min：禁用']]),
+ gen:c=>c.dpyd==='pm'?AVOID('DPYD 避免','DPYD 不良代謝：避免使用'):c.dpyd==='im'?R(.5,'DPYD 50%','DPYD 中間代謝：起始劑量 50%'):null,
+ nt:['飯後 30 分鐘內服用','手足症候群；與 warfarin 併用監測 INR']},
+{id:'ts1',n:'Tegafur/gimeracil/oteracil',br:'TS-1',c:'chemo',s:'am',f:'po',ca:['ugi','hbp','crc','lung','hn'],st:[[20,'OTS120','20 mg cap']],u:'BSA 分級',d:0,freq:'BID',
+ ren:c=>crBands(c,[[60,1],[30,null,'腎 調整','CrCl 30–59：建議降一個劑量級距','warn'],[0,0,'腎 避免','CrCl <30：避免使用']]),
+ gen:c=>c.dpyd==='pm'?AVOID('DPYD 避免','DPYD 不良代謝：避免使用'):null,
+ nt:['依 BSA 分級：<1.25 m² 40 mg、1.25–<1.5 m² 50 mg、≥1.5 m² 60 mg（每次，BID）','院內僅 20 mg 膠囊，50 mg 級距需確認可行性']},
+{id:'ufur',n:'Tegafur/uracil',br:'Ufur',c:'chemo',s:'am',f:'po',ca:['crc','lung','hbp'],st:[[100,'OUFUR1','tegafur 100 mg cap']],u:'mg/m²/day',d:300,p:[300],freq:'分 2–3 次',
+ gen:c=>c.dpyd==='pm'?AVOID('DPYD 避免','DPYD 不良代謝：避免使用'):null,nt:['以 tegafur 計，每日 300 mg/m²（或依療程）']},
+{id:'lons',n:'Trifluridine/tipiracil',br:'Lonsurf',c:'chemo',s:'am',f:'po',ca:['crc','ugi'],st:[[15,'OLONS1','15 mg tab'],[20,'OLONS2','20 mg tab']],u:'mg/m²',d:35,p:[35],freq:'BID d1–5、d8–12，q28d',max:80,
+ ren:c=>c.crcl<30&&c.crcl>=15?R(20/35,'腎 57%','CrCl 15–29：建議 20 mg/m² BID'):c.crcl<15?AVOID('腎 避免','CrCl <15：不建議'):null,
+ hep:c=>c.bx>1.5?AVOID('肝 避免','中重度肝功能不全（bilirubin >1.5×ULN）：不建議'):null,
+ nt:['以 trifluridine 計，每次上限 80 mg','飯後 1 小時內服用']},
+{id:'gem',n:'Gemcitabine',br:'Gemmis',c:'chemo',s:'am',f:'inj',ca:['hbp','lung','gu','breast','gyn','lym'],st:[[200,'IGEMC2']],u:'mg/m²',d:1000,p:[1000,1250,800],
+ hep:c=>c.bili>1.6?R(.8,'肝 考慮80%','Bilirubin >1.6 mg/dL：部分文獻建議起始 800 mg/m²，依耐受度調整'):null,
+ nt:['輸注 30 分鐘；延長輸注時間會增加毒性']},
+{id:'peme',n:'Pemetrexed',br:'Pexeda／Pemetrexed CYH',c:'chemo',s:'am',f:'inj',ca:['lung'],st:[[100,'IPEME0','Pexeda 100 mg'],[500,'IPEME2','Pexeda 500 mg'],[100,'IPEME1','CYH 100 mg'],[500,'IPEME5','CYH 500 mg']],u:'mg/m²',d:500,p:[500],
+ ren:c=>c.crcl<45?AVOID('腎 避免','CrCl <45 mL/min：不建議使用'):c.crcl<80?R(null,'NSAID 注意','CrCl 45–79：給藥前後避免 NSAIDs（ibuprofen 前後 2 天、長效型前後 5 天）','info'):null,
+ nt:['給藥前 7 天起口服 folic acid，並每 9 週 B12 1000 µg IM','dexamethasone 4 mg BID，給藥前一天起共 3 天']},
+{id:'mtx',n:'Methotrexate',br:'',c:'chemo',s:'am',f:'inj',ca:['breast','lym','leu','sar','cns','gyn'],st:[[50,'IMTX50','50 mg/2 mL'],[1000,'IMTX10','1000 mg/10 mL']],u:'mg/m²',d:40,p:[40,30,1000,3000],
+ ren:c=>c.dose>=500?(c.crcl<60?AVOID('腎 避免','高劑量 MTX（≥500 mg/m²）：CrCl <60 一般不建議，需專案評估'):null):crBands(c,[[61,1],[46,.65,'腎 65%','CrCl 46–60：建議給 65%'],[30,.5,'腎 50%','CrCl 30–45：建議給 50%'],[0,0,'腎 避免','CrCl <30：避免使用']]),
+ nt:['需至化療醫囑開立','注意第三空間積液（腹水、肋膜積液）','高劑量需 leucovorin rescue、尿液鹼化及 MTX 濃度監測','避免併用 PPI、NSAIDs、TMP-SMX']},
+{id:'mtxpo',n:'Methotrexate',br:'',c:'chemo',s:'am',f:'po',ca:['leu','gyn'],st:[[2.5,'OMTX25','2.5 mg tab']],u:'mg',d:15,p:[15,20,25],freq:'依療程',
+ ren:c=>crBands(c,[[61,1],[46,.65,'腎 65%','CrCl 46–60：建議給 65%'],[30,.5,'腎 50%','CrCl 30–45：建議給 50%'],[0,0,'腎 避免','CrCl <30：避免使用']]),nt:['確認給藥頻次（每日或每週），避免誤服']},
+{id:'pralat',n:'Pralatrexate',br:'Folotyn',c:'chemo',s:'am',f:'inj',ca:['lym'],st:[[20,'IPRAL2','20 mg/mL']],u:'mg/m²',d:30,p:[30],
+ ren:c=>c.crcl<30&&c.crcl>=15?R(15/30,'腎 50%','eGFR 15–29：建議 15 mg/m²'):c.crcl<15?AVOID('腎 避免','eGFR <15：避免'):null,nt:['需補充 folic acid 及 B12','每週一次 × 6 週，q7w']},
+{id:'arac',n:'Cytarabine',br:'Cytosar',c:'chemo',s:'am',f:'inj',ca:['leu','lym'],st:[[500,'ICYTA5']],u:'mg/m²',d:100,p:[100,200,1000,3000],
+ ren:c=>c.dose>=1000?crBands(c,[[60,1],[45,.6,'腎 60%','高劑量 Ara-C、CrCl 45–59：建議給 60%（神經毒性風險）'],[30,.5,'腎 50%','高劑量 Ara-C、CrCl 30–44：建議給 50%'],[0,0,'腎 避免','高劑量 Ara-C、CrCl <30：避免']]):null,
+ nt:['高劑量（≥1 g/m²）需類固醇眼藥預防結膜炎，並每次給藥前評估小腦功能']},
+{id:'flu',n:'Fludarabine',br:'Fludara',c:'chemo',s:'am',f:'inj',ca:['leu','lym'],st:[[50,'IFLUD5']],u:'mg/m²',d:25,p:[25,30,40],
+ ren:c=>crBands(c,[[80,1],[50,.8,'腎 80%','CrCl 50–79：建議給 80%'],[30,.6,'腎 60%','CrCl 30–49：建議給 60%'],[0,0,'腎 避免','CrCl <30：避免使用']]),nt:['輸注血品需照射','PJP 及病毒預防']},
+{id:'aza',n:'Azacitidine',br:'Vidaza',c:'chemo',s:'am',f:'inj',ca:['leu'],st:[[100,'IAZAC1']],u:'mg/m²',d:75,p:[75],nt:['SC 或 IV，d1–7 q28d','皮下注射超過 4 mL 分兩處']},
+{id:'azapo',n:'Azacitidine',br:'Onureg',c:'chemo',s:'am',f:'po',ca:['leu'],st:[[300,'OAZAC0','300 mg tab']],u:'mg',d:300,p:[300],freq:'QD d1–14 q28d',nt:['不可與 Vidaza 互換','前 2 個療程需預防性止吐']},
+{id:'deci',n:'Decitabine',br:'Dacogen',c:'chemo',s:'am',f:'inj',ca:['leu'],st:[[50,'IDECI5']],u:'mg/m²',d:20,p:[20],nt:['20 mg/m² d1–5 q28d']},
+{id:'mp',n:'Mercaptopurine',br:'Purinetone',c:'chemo',s:'am',f:'po',ca:['leu'],st:[[50,'OMERC5','50 mg tab']],u:'mg/m²',d:75,p:[75,50],freq:'QD',nt:['TPMT／NUDT15 缺乏者需大幅減量','併用 allopurinol 需減至 25–33%']},
+{id:'hu',n:'Hydroxyurea',br:'Hydrea',c:'chemo',s:'am',f:'po',ca:['leu','mpn'],st:[[500,'OHYDR0','500 mg cap']],u:'mg/kg',d:15,p:[15,20,30],freq:'QD',
+ ren:c=>c.crcl<60?R(.5,'腎 50%','CrCl <60：建議給 50%'):null,nt:['依血球調整']},
+/* 烷化劑 */
+{id:'cpm',n:'Cyclophosphamide',br:'Endoxan',c:'chemo',s:'alk',f:'inj',ca:['breast','lym','leu','mm','sar','gyn'],st:[[500,'ICYCL0']],u:'mg/m²',d:600,p:[600,750,500,1000],
+ ren:c=>c.crcl<10?R(.75,'腎 75%','CrCl <10：建議給 75%'):null,nt:['需至化療醫囑開立','大劑量（≥1 g/m²）注意出血性膀胱炎，考慮 mesna 及水化']},
+{id:'cpmpo',n:'Cyclophosphamide',br:'Endoxan',c:'chemo',s:'alk',f:'po',ca:['breast','lym'],st:[[50,'OCYCL5','50 mg tab']],u:'mg/m²',d:100,p:[100,50],freq:'QD（依療程）',ren:c=>c.crcl<10?R(.75,'腎 75%','CrCl <10：建議給 75%'):null,nt:['早上服用並多喝水']},
+{id:'ifo',n:'Ifosfamide',br:'Holoxan',c:'chemo',s:'alk',f:'inj',ca:['sar','lym','gu'],st:[[2000,'IIFOS2','2 g']],u:'mg/m²',d:1800,p:[1800,1200,2000,3000],
+ ren:c=>crBands(c,[[61,1],[46,.8,'腎 80%','CrCl 46–60：建議給 80%'],[31,.75,'腎 75%','CrCl 31–45：建議給 75%'],[0,.7,'腎 70%','CrCl ≤30：建議給 70%，並評估是否改藥','bad']]),
+ hep:c=>c.bili>3?R(null,'肝 注意','Bilirubin >3 mg/dL 或白蛋白偏低：腦病變風險升高','warn'):null,
+ nt:['必須併用 mesna（通常為 ifosfamide 的 60–100%）','腦病變：監測意識狀態，備 methylene blue']},
+{id:'benda',n:'Bendamustine',br:'Innomustine',c:'chemo',s:'alk',f:'inj',ca:['lym','leu'],st:[[100,'IBEND1']],u:'mg/m²',d:90,p:[90,70,100,120],
+ ren:c=>c.crcl<30?AVOID('腎 避免','CrCl <30：不建議使用'):null,
+ hep:c=>(c.bx>1.5||c.astx>2.5)?AVOID('肝 避免','中重度肝功能不全（AST/ALT 2.5–10×ULN 且 bilirubin 1.5–3×ULN）：不建議'):null,nt:['PJP、HSV/VZV 預防','皮膚反應與 allopurinol 併用時增加']},
+{id:'dtic',n:'Dacarbazine',br:'',c:'chemo',s:'alk',f:'inj',ca:['lym','mel','sar'],st:[[200,'IDACA2']],u:'mg/m²',d:375,p:[375,250,850],nt:['避光輸注','高致吐性']},
+{id:'tmz',n:'Temozolomide',br:'Temodal',c:'chemo',s:'alk',f:'po',ca:['cns','mel','neuro'],st:[[100,'OTEMO1','100 mg cap'],[20,'OTEMO2','20 mg cap']],u:'mg/m²',d:150,p:[75,150,200],freq:'QD',nt:['75 mg/m² 併放療 42 天（需 PJP 預防）；輔助 150→200 mg/m² d1–5 q28d','空腹或睡前服用']},
+{id:'melp',n:'Melphalan',br:'Mephal',c:'chemo',s:'alk',f:'inj',ca:['mm'],st:[[50,'IMELP5']],u:'mg/m²',d:200,p:[200,140],
+ ren:c=>c.crcl<30?R(140/200,'腎 70%','腎功能不全（CrCl <30）：自體移植前常降為 140 mg/m²'):null,nt:['自體造血幹細胞移植前處置','配製後 1 小時內輸注完畢']},
+{id:'melppo',n:'Melphalan',br:'Alkeran',c:'chemo',s:'alk',f:'po',ca:['mm'],st:[[2,'OMELP2','2 mg tab']],u:'mg/kg',d:0.25,p:[0.25,0.15],freq:'d1–4',ren:c=>c.crcl<30?R(.5,'腎 50%','CrCl <30：建議起始 50%'):null,nt:['空腹服用']},
+{id:'bu',n:'Busulfan',br:'',c:'chemo',s:'alk',f:'inj',ca:['leu'],st:[[60,'IBUSU6','60 mg/10 mL']],u:'mg/kg',d:0.8,p:[0.8,3.2],nt:['移植前處置，依 IBW 或 AdjBW 計算（依中心規範）','需 seizure 預防','建議 TDM']},
+{id:'bcnu',n:'Carmustine',br:'BiCNU',c:'chemo',s:'alk',f:'inj',ca:['lym','cns'],st:[[100,'IBCNU1']],u:'mg/m²',d:300,p:[300,150,200],cum:{lim:1400,u:'mg/m²',t:'累積 >1400 mg/m² 肺纖維化風險大增'},nt:['移植前 BEAM 處置 300 mg/m²','給藥前評估 DLCO']},
+{id:'chl',n:'Chlorambucil',br:'Leukeran',c:'chemo',s:'alk',f:'po',ca:['leu','lym'],st:[[2,'OCHLA2','2 mg tab']],u:'mg/kg',d:0.5,p:[0.5,0.1],freq:'依療程',nt:['冷藏保存']},
+{id:'thio',n:'Thiotepa',br:'Tepadina',c:'chemo',s:'alk',f:'inj',ca:['lym','cns','breast'],st:[[100,'ITHIO1']],u:'mg/m²',d:250,p:[250,5],nt:['移植前處置；皮膚經汗液排出，需每日沐浴更換衣物']},
+/* 蒽環類／抗腫瘤抗生素 */
+{id:'dox',n:'Doxorubicin',br:'Adriamycin',c:'chemo',s:'anth',f:'inj',ca:['breast','lym','sar','gu','hbp'],st:[[10,'IDOXO1','10 mg'],[10,'IDOXOT','TACE 用 10 mg']],u:'mg/m²',d:60,p:[60,50,75,25],cum:{lim:450,u:'mg/m²',t:'終生累積 450–550 mg/m²（心毒性）'},
+ hep:c=>c.bili>5?AVOID('肝 禁用','Bilirubin >5 mg/dL：禁用'):c.bili>3?R(.25,'肝 25%','Bilirubin 3.1–5 mg/dL：建議給 25%','bad'):c.bili>=1.2?R(.5,'肝 50%','Bilirubin 1.2–3 mg/dL：建議給 50%'):null,
+ nt:['給藥前 LVEF 評估','發泡性藥物，備 dexrazoxane／冷敷']},
+{id:'pld',n:'Doxorubicin 微脂體',br:'Lipo-Dox',c:'chemo',s:'anth',f:'inj',ca:['gyn','breast','mm','sar'],st:[[20,'IDOXO2']],u:'mg/m²',d:40,p:[40,50,30,20],
+ hep:c=>c.bili>3?R(.25,'肝 25%','Bilirubin >3 mg/dL：建議給 25%','bad'):c.bili>=1.2?R(.5,'肝 50%','Bilirubin 1.2–3 mg/dL：建議給 50%'):null,
+ nt:['不可與傳統 doxorubicin 互換','只能以 D5W 稀釋','手足症候群、輸注反應']},
+{id:'epi',n:'Epirubicin',br:'Epicin',c:'chemo',s:'anth',f:'inj',ca:['breast','ugi','gu'],st:[[50,'IEPIR5']],u:'mg/m²',d:100,p:[100,90,75],cum:{lim:900,u:'mg/m²',t:'終生累積 900 mg/m²（心毒性）'},
+ ren:c=>c.scr>5?R(null,'腎 注意','Scr >5 mg/dL：考慮降低劑量','warn'):null,
+ hep:c=>(c.bili>3||c.astx>4)?R(.25,'肝 25%','Bilirubin >3 mg/dL 或 AST >4×ULN：建議給 25%','bad'):(c.bili>=1.2||c.astx>=2)?R(.5,'肝 50%','Bilirubin 1.2–3 mg/dL 或 AST 2–4×ULN：建議給 50%'):null,nt:['給藥前 LVEF 評估','發泡性藥物']},
+{id:'ida',n:'Idarubicin',br:'Zavedos',c:'chemo',s:'anth',f:'inj',ca:['leu'],st:[[5,'IIDAR5']],u:'mg/m²',d:12,p:[12,10],cum:{lim:150,u:'mg/m²',t:'累積約 150 mg/m²（心毒性）'},
+ ren:c=>c.scr>2?R(.75,'腎 75%','Scr >2 mg/dL：建議減量 25%'):null,
+ hep:c=>c.bili>5?AVOID('肝 避免','Bilirubin >5 mg/dL：避免使用'):c.bili>2.5?R(.5,'肝 50%','Bilirubin 2.6–5 mg/dL：建議給 50%'):null,nt:['發泡性藥物']},
+{id:'mitox',n:'Mitoxantrone',br:'',c:'chemo',s:'anth',f:'inj',ca:['leu','pros'],st:[[20,'IMITO0']],u:'mg/m²',d:12,p:[12,10,14],cum:{lim:140,u:'mg/m²',t:'累積 >140 mg/m² 心毒性風險上升'},nt:['尿液、鞏膜可能呈藍綠色']},
+{id:'bleo',n:'Bleomycin',br:'Bleocin',c:'chemo',s:'anth',f:'inj',ca:['lym','gu'],st:[[15,'IBLEO1','15 mg（≈15 U）']],u:'U/m²',su:'U',d:10,p:[10],cum:{lim:400,u:'U',t:'終生累積 400 U（肺毒性）'},
+ ren:c=>crBands(c,[[50,1],[40,.7,'腎 70%','CrCl 40–50：建議給 70%'],[30,.6,'腎 60%','CrCl 30–40：建議給 60%'],[20,.55,'腎 55%','CrCl 20–30：建議給 55%'],[10,.45,'腎 45%','CrCl 10–20：建議給 45%','bad'],[0,.4,'腎 40%','CrCl 5–10：建議給 40%','bad']]),
+ nt:['ABVD 10 U/m²；BEP 為固定 30 U/週','淋巴瘤病人首次給藥前可考慮 test dose','監測 DLCO 與肺部症狀']},
+{id:'mmc',n:'Mitomycin-C',br:'',c:'chemo',s:'anth',f:'inj',ca:['ugi','crc','gu','hbp'],st:[[10,'IMITO1']],u:'mg/m²',d:10,p:[10,12,7],
+ ren:c=>c.scr>1.7?AVOID('腎 避免','Scr >1.7 mg/dL：仿單建議不使用'):null,nt:['累積 >50 mg/m² 注意 HUS','膀胱灌注劑量另計']},
+/* 拓撲異構酶 */
+{id:'iri',n:'Irinotecan',br:'',c:'chemo',s:'topo',f:'inj',ca:['crc','ugi','hbp','lung'],st:[[100,'IIRIN1','100 mg/5 mL']],u:'mg/m²',d:180,p:[180,150,125,350],
+ hep:c=>c.bx>3?AVOID('肝 避免','Bilirubin >3×ULN：避免使用'):c.bx>1?R(null,'肝 考慮減量','Bilirubin >ULN：清除率下降，考慮減量','warn'):null,
+ gen:c=>c.ugt==='hom'?R(.7,'UGT1A1 70%','UGT1A1 純合子（*28/*28、*6/*6、*6/*28）：建議起始劑量至少降一級（約 70%）','bad'):c.ugt==='het'?R(null,'UGT1A1 異型合子','UGT1A1 異型合子：依療程規範，可考慮減量並密切監測','info'):null,
+ nt:['急性膽鹼性腹瀉：atropine 前置／治療','遲發性腹瀉：loperamide 衛教']},
+{id:'nali',n:'Irinotecan 微脂體',br:'Onivyde',c:'chemo',s:'topo',f:'inj',ca:['hbp'],st:[[43,'IIRINL','43 mg/10 mL']],u:'mg/m²',d:70,p:[70,50],
+ hep:c=>c.bx>1?R(null,'肝 注意','Bilirubin >ULN：無研究資料','warn'):null,
+ gen:c=>c.ugt==='hom'?R(50/70,'UGT1A1 71%','UGT1A1*28 純合子：建議起始 50 mg/m²','bad'):null,nt:['不可與一般 irinotecan 互換','劑量以 irinotecan free base 計']},
+{id:'topo',n:'Topotecan',br:'Hycamtin',c:'chemo',s:'topo',f:'inj',ca:['lung','gyn'],st:[[4,'ITOPO4']],u:'mg/m²',d:1.5,p:[1.5,1.25,0.75],
+ ren:c=>c.crcl<20?AVOID('腎 避免','CrCl <20：資料不足，避免'):c.crcl<40?R(.5,'腎 50%','CrCl 20–39：建議 0.75 mg/m²（約 50%）'):null,nt:['d1–5 q21d']},
+{id:'etop',n:'Etoposide',br:'Fytosid',c:'chemo',s:'topo',f:'inj',ca:['lung','gu','lym','leu'],st:[[100,'IETOP1','100 mg/5 mL']],u:'mg/m²',d:100,p:[100,120,80],
+ ren:c=>crBands(c,[[51,1],[15,.75,'腎 75%','CrCl 15–50：建議給 75%'],[0,.5,'腎 50%','CrCl <15：資料有限，考慮再降至 50%','bad']]),
+ hep:c=>c.bili>3?R(.5,'肝 考慮50%','Bilirubin >3 mg/dL：考慮給 50%'):null,nt:['濃度 ≤0.4 mg/mL 以免沉澱','輸注 ≥30–60 分鐘，避免低血壓']},
+/* 其他細胞毒性 */
+{id:'trab',n:'Trabectedin',br:'Yondelis',c:'chemo',s:'oc',f:'inj',ca:['sar','gyn'],st:[[1,'ITRAB1']],u:'mg/m²',d:1.5,p:[1.5,1.1],hep:c=>c.bx>1?AVOID('肝 避免','Bilirubin >ULN：不建議'):null,nt:['需中心靜脈輸注 24 小時','前置 dexamethasone 20 mg IV']},
+{id:'lurbi',n:'Lurbinectedin',br:'Zepzelca',c:'chemo',s:'oc',f:'inj',ca:['lung'],st:[[4,'ILURB4']],u:'mg/m²',d:3.2,p:[3.2,2.6],nt:['q21d','監測血球與肝功能']},
+{id:'aspa',n:'Asparaginase',br:'Oncoginase',c:'chemo',s:'oc',f:'inj',ca:['leu','lym'],st:[[10000,'IASPA1','10,000 IU']],u:'IU/m²',su:'IU',d:6000,p:[6000,10000],nt:['過敏、胰臟炎、凝血異常、高血糖','監測 fibrinogen']},
+{id:'ato',n:'Arsenic trioxide',br:'Asadin',c:'chemo',s:'oc',f:'inj',ca:['leu'],st:[[10,'IARSE1','10 mg/mL']],u:'mg/kg',d:0.15,p:[0.15],nt:['APL 使用；監測 QTc、K、Mg','分化症候群']},
+{id:'atra',n:'Tretinoin (ATRA)',br:'Vesanoid',c:'chemo',s:'oc',f:'po',ca:['leu'],st:[[10,'OTRET1','10 mg cap']],u:'mg/m²/day',d:45,p:[45],freq:'分兩次',nt:['APL 使用；分化症候群','致畸胎']},
+
+/* 標靶：EGFR TKI */
+{id:'gefi',n:'Gefitinib',br:'Iressa',c:'target',s:'egfr',f:'po',ca:['lung'],st:[[250,'OGEFI2','250 mg tab']],u:'mg',d:250,freq:'QD',nt:['避免併用強效 PPI 或間隔服用']},
+{id:'erlo',n:'Erlotinib',br:'Alvoceva',c:'target',s:'egfr',f:'po',ca:['lung','hbp'],st:[[150,'OERLO1','150 mg tab']],u:'mg',d:150,p:[150,100],freq:'QD 空腹',nt:['吸菸者藥物濃度下降','空腹服用']},
+{id:'afa',n:'Afatinib',br:'Giotrif',c:'target',s:'egfr',f:'po',ca:['lung'],st:[[40,'OAFAT4','40 mg tab'],[30,'OAFAT3','30 mg tab']],u:'mg',d:40,p:[40,30],freq:'QD 空腹',ren:c=>c.crcl<30?R(null,'腎 調整','eGFR 15–29：建議 30 mg QD','warn'):null,nt:['腹瀉、皮疹、甲溝炎']},
+{id:'daco',n:'Dacomitinib',br:'Vizimpro',c:'target',s:'egfr',f:'po',ca:['lung'],st:[[45,'ODACO4','45 mg tab'],[30,'ODACO3','30 mg tab']],u:'mg',d:45,p:[45,30],freq:'QD',nt:['避免併用 PPI']},
+{id:'osi',n:'Osimertinib',br:'Tagrisso',c:'target',s:'egfr',f:'po',ca:['lung'],st:[[80,'OOSIM0','80 mg tab']],u:'mg',d:80,freq:'QD',nt:['監測 QTc、LVEF、ILD']},
+/* ALK/ROS1/MET/RET */
+{id:'alec',n:'Alectinib',br:'Alecensa',c:'target',s:'alk',f:'po',ca:['lung'],st:[[150,'OALEC1','150 mg cap']],u:'mg',d:600,freq:'BID 隨餐',hep:c=>c.child==='C'?R(null,'肝 調整','Child-Pugh C：建議 450 mg BID','warn'):null,nt:['監測 CPK、肝功能、心跳']},
+{id:'brig',n:'Brigatinib',br:'Alunbrig',c:'target',s:'alk',f:'po',ca:['lung'],st:[[90,'OBRIG9','90 mg tab']],u:'mg',d:90,p:[90,180],freq:'QD（前 7 天 90 mg 後 180 mg）',nt:['院內僅 90 mg 錠']},
+{id:'ceri',n:'Ceritinib',br:'Zykadia',c:'target',s:'alk',f:'po',ca:['lung'],st:[[150,'OCERI1','150 mg cap']],u:'mg',d:450,freq:'QD 隨餐',nt:[]},
+{id:'crizo',n:'Crizotinib',br:'Xalkori',c:'target',s:'alk',f:'po',ca:['lung'],st:[[250,'OCRIZ2','250 mg cap']],u:'mg',d:250,freq:'BID',ren:c=>c.crcl<30?R(null,'腎 調整','CrCl <30（非透析）：建議 250 mg QD','warn'):null,nt:['監測 QTc、心跳、視覺障礙']},
+{id:'lorla',n:'Lorlatinib',br:'Lorviqua',c:'target',s:'alk',f:'po',ca:['lung'],st:[[25,'OLORL2','25 mg tab']],u:'mg',d:100,freq:'QD',nt:['高血脂、中樞神經副作用']},
+{id:'entre',n:'Entrectinib',br:'Rozlytrek',c:'target',s:'alk',f:'po',ca:['lung','sar'],st:[[200,'OENTR0','200 mg cap']],u:'mg',d:600,freq:'QD',nt:[]},
+{id:'repo',n:'Repotrectinib',br:'Augtyro',c:'target',s:'alk',f:'po',ca:['lung'],st:[[40,'OREPO4','40 mg cap']],u:'mg',d:160,freq:'QD × 14 天後 BID',nt:[]},
+{id:'capma',n:'Capmatinib',br:'Tabrecta',c:'target',s:'alk',f:'po',ca:['lung'],st:[[200,'OCAPM2','200 mg tab']],u:'mg',d:400,freq:'BID',nt:['MET exon 14 skipping']},
+{id:'tepo',n:'Tepotinib',br:'Tepmetko',c:'target',s:'alk',f:'po',ca:['lung'],st:[[225,'OTEPO2','225 mg tab']],u:'mg',d:450,freq:'QD 隨餐',nt:['周邊水腫']},
+{id:'selp',n:'Selpercatinib',br:'Retsevmo',c:'target',s:'alk',f:'po',ca:['lung','hn'],st:[[80,'OSELP8','80 mg cap'],[40,'OSELP4','40 mg cap']],u:'mg',d:160,p:[160,120],freq:'BID（≥50 kg 160 mg；<50 kg 120 mg）',hep:c=>c.bx>3?R(null,'肝 調整','重度肝功能不全：建議 80 mg BID','warn'):null,nt:['RET 融合；監測 QTc、血壓']},
+/* HER2 */
+{id:'trasiv',n:'Trastuzumab',br:'Herceptin／BS Herzuma',c:'target',s:'her2',f:'inj',ca:['breast','ugi'],st:[[440,'ITRAS4','Herceptin 440 mg'],[440,'ITRAST','BS Herzuma 440 mg']],u:'mg/kg',d:8,p:[8,6,4,2],nt:['q3w：負荷 8 mg/kg → 6 mg/kg；每週：4 → 2 mg/kg','多劑量小瓶，配製後依仿單保存','監測 LVEF']},
+{id:'trassc',n:'Trastuzumab 皮下',br:'Herceptin SC',c:'target',s:'her2',f:'inj',ca:['breast'],st:[[600,'ITRAS6','600 mg/5 mL']],u:'mg',d:600,freq:'q3w，固定劑量',nt:['不需負荷劑量','2–5 分鐘皮下注射於大腿']},
+{id:'pertu',n:'Pertuzumab',br:'Perjeta',c:'target',s:'her2',f:'inj',ca:['breast'],st:[[420,'IPERT4','420 mg/14 mL']],u:'mg',d:840,p:[840,420],freq:'負荷 840 mg → 420 mg q3w',nt:['延誤 ≥6 週需重新給負荷劑量']},
+{id:'lapa',n:'Lapatinib',br:'Tykerb',c:'target',s:'her2',f:'po',ca:['breast'],st:[[250,'OLAPA2','250 mg tab']],u:'mg',d:1250,p:[1250,1000,1500],freq:'QD 空腹',hep:c=>c.child==='C'?R(null,'肝 調整','Child-Pugh C：建議降至 750 mg（併 capecitabine）','warn'):null,nt:['腹瀉、肝毒性']},
+{id:'nera',n:'Neratinib',br:'Nerlynx',c:'target',s:'her2',f:'po',ca:['breast'],st:[[40,'ONERA4','40 mg tab']],u:'mg',d:240,freq:'QD 隨餐',hep:c=>c.child==='C'?R(null,'肝 調整','Child-Pugh C：建議 80 mg','warn'):null,nt:['預防性 loperamide；建議劑量遞增']},
+/* ADC */
+{id:'tdm1',n:'Trastuzumab emtansine',br:'Kadcyla',c:'target',s:'adc',f:'inj',ca:['breast'],st:[[100,'ITRAS1'],[160,'ITRAS8']],u:'mg/kg',d:3.6,p:[3.6,3,2.4],
+ hep:c=>(c.bx>3||c.astx>20)?AVOID('肝 停藥','Bilirubin >3×ULN 或 AST/ALT >20×ULN：永久停藥'):(c.astx>5||c.bx>1.5)?R(null,'肝 暫停','AST/ALT >5×ULN 或 bilirubin >1.5×ULN：暫停至恢復後降一級','bad'):(c.astx>3)?R(null,'肝 減一級','AST/ALT >3–5×ULN：恢復後降一劑量級','warn'):null,
+ nt:['不可與 trastuzumab 或 T-DXd 互換','劑量級距：3.6 → 3 → 2.4 mg/kg']},
+{id:'tdxd',n:'Trastuzumab deruxtecan',br:'Enhertu',c:'target',s:'adc',f:'inj',ca:['breast','ugi','lung'],st:[[100,'ITRASD']],u:'mg/kg',d:5.4,p:[5.4,6.4,4.4],nt:['乳癌 5.4 mg/kg；胃癌 6.4 mg/kg','ILD／肺炎監測','高致吐性']},
+{id:'datod',n:'Datopotamab deruxtecan',br:'Datroway',c:'target',s:'adc',f:'inj',ca:['breast','lung'],st:[[100,'IDATOD']],u:'mg/kg',d:6,p:[6],max:540,nt:['每次上限 540 mg（≥90 kg）','口腔炎預防：類固醇漱口水','眼睛毒性']},
+{id:'sg',n:'Sacituzumab govitecan',br:'Trodelvy',c:'target',s:'adc',f:'inj',ca:['breast','gu'],st:[[180,'ISACI1']],u:'mg/kg',d:10,p:[10,7.5,5],
+ gen:c=>c.ugt==='hom'?R(null,'UGT1A1 注意','UGT1A1*28 純合子：嗜中性白血球低下風險高，密切監測','warn'):null,nt:['d1、8 q21d','預防性止吐、腹瀉處置']},
+{id:'ev',n:'Enfortumab vedotin',br:'Padcev',c:'target',s:'adc',f:'inj',ca:['gu'],st:[[30,'IENFO3']],u:'mg/kg',d:1.25,p:[1.25,1,0.75],max:125,nt:['每次上限 125 mg（≥100 kg）','皮膚反應、高血糖、周邊神經病變']},
+{id:'pola',n:'Polatuzumab vedotin',br:'Polivy',c:'target',s:'adc',f:'inj',ca:['lym'],st:[[30,'IPOLA3']],u:'mg/kg',d:1.8,p:[1.8],nt:['Pola-R-CHP 或併 BR','周邊神經病變']},
+{id:'bv',n:'Brentuximab vedotin',br:'Adcetris',c:'target',s:'adc',f:'inj',ca:['lym'],st:[[50,'IBREN5']],u:'mg/kg',d:1.8,p:[1.8,1.2],max:180,
+ ren:c=>c.crcl<30?AVOID('腎 避免','CrCl <30：避免使用'):null,hep:c=>c.child==='B'||c.child==='C'?AVOID('肝 避免','中重度肝功能不全：避免使用'):c.child==='A'?R(1.2/1.8,'肝 67%','輕度肝功能不全：建議 1.2 mg/kg'):null,
+ nt:['1.8 mg/kg 上限 180 mg；1.2 mg/kg（A+AVD）上限 120 mg']},
+{id:'ino',n:'Inotuzumab ozogamicin',br:'Besponsa',c:'target',s:'adc',f:'inj',ca:['leu'],st:[[1,'IINOT1']],u:'mg/m²',d:0.8,p:[0.8,0.5],nt:['第一療程 d1 0.8、d8 0.5、d15 0.5 mg/m²','VOD/SOS 風險']},
+{id:'mirv',n:'Mirvetuximab soravtansine',br:'（恩慈）',c:'target',s:'adc',f:'inj',ca:['gyn'],st:[[100,'IMIRV1','100 mg/20 mL']],u:'mg/kg AIBW',d:6,p:[6],aibw:true,nt:['以校正理想體重 (AIBW) 計算','眼睛毒性：預防性類固醇眼藥與潤滑劑']},
+/* VEGF / multi-kinase */
+{id:'bev',n:'Bevacizumab',br:'Avastin／BS Alymsys／BS Mvasi',c:'target',s:'vegf',f:'inj',ca:['crc','lung','gyn','hbp','cns','gu'],st:[[100,'IBEVA1','Avastin 100 mg/4 mL'],[100,'IBEVA2','BS Alymsys 100 mg/4 mL'],[100,'IBEVA4','BS Mvasi 100 mg/4 mL']],u:'mg/kg',d:5,p:[5,7.5,10,15],nt:['手術前後 28 天避免','監測血壓、蛋白尿']},
+{id:'ramu',n:'Ramucirumab',br:'Cyramza',c:'target',s:'vegf',f:'inj',ca:['ugi','lung','crc','hbp'],st:[[100,'IRAMU1','100 mg/10 mL']],u:'mg/kg',d:8,p:[8,10],nt:['前置 H1 阻斷劑']},
+{id:'sora',n:'Sorafenib',br:'Nexavar',c:'target',s:'vegf',f:'po',ca:['hbp','gu','hn'],st:[[200,'OSORA2','200 mg tab']],u:'mg',d:400,p:[400,200],freq:'BID 空腹',nt:['手足皮膚反應']},
+{id:'lenva',n:'Lenvatinib',br:'Lenvima',c:'target',s:'vegf',f:'po',ca:['hbp','hn','gyn','gu'],st:[[10,'OLENV1','10 mg cap'],[4,'OLENV4','4 mg cap']],u:'mg',d:8,p:[8,12,20,24,18],freq:'QD',
+ ren:c=>c.crcl<30?R(null,'腎 調整','CrCl <30：甲狀腺癌 14 mg、子宮內膜癌 10 mg、RCC 10 mg','warn'):null,hep:c=>c.child==='C'?R(null,'肝 調整','Child-Pugh C：依適應症減量','warn'):null,nt:['HCC：<60 kg 8 mg、≥60 kg 12 mg']},
+{id:'rego',n:'Regorafenib',br:'Stivarga',c:'target',s:'vegf',f:'po',ca:['crc','hbp','sar'],st:[[40,'OREGO0','40 mg tab']],u:'mg',d:160,p:[160,120,80],freq:'QD d1–21 q28d 低脂餐後',hep:c=>c.child==='C'?AVOID('肝 避免','Child-Pugh C：不建議'):null,nt:['可考慮第一療程 80→120→160 mg 逐週遞增']},
+{id:'cabo',n:'Cabozantinib',br:'Cabometyx',c:'target',s:'vegf',f:'po',ca:['gu','hbp','hn'],st:[[60,'OCABO6','60 mg tab'],[40,'OCABO4','40 mg tab']],u:'mg',d:60,p:[60,40],freq:'QD 空腹',hep:c=>c.child==='B'?R(null,'肝 調整','Child-Pugh B：建議 40 mg','warn'):c.child==='C'?AVOID('肝 避免','Child-Pugh C：不建議'):null,nt:['併 nivolumab 時 40 mg']},
+{id:'axi',n:'Axitinib',br:'Inlyta',c:'target',s:'vegf',f:'po',ca:['gu'],st:[[5,'OAXIT5','5 mg tab']],u:'mg',d:5,freq:'BID',hep:c=>c.child==='B'?R(.5,'肝 50%','Child-Pugh B：起始劑量減半'):null,nt:['監測血壓']},
+{id:'pazo',n:'Pazopanib',br:'Votrient',c:'target',s:'vegf',f:'po',ca:['gu','sar'],st:[[200,'OPAZO2','200 mg tab']],u:'mg',d:800,freq:'QD 空腹',hep:c=>c.bx>3?AVOID('肝 避免','Bilirubin >3×ULN：不建議'):c.bx>1.5?R(200/800,'肝 25%','Bilirubin >1.5–3×ULN：建議 200 mg QD','bad'):null,nt:['肝毒性：每 2 週監測肝功能前 2 個月']},
+{id:'suni',n:'Sunitinib',br:'Sutent',c:'target',s:'vegf',f:'po',ca:['gu','sar','neuro'],st:[[12.5,'OSUNI1','12.5 mg cap']],u:'mg',d:50,p:[50,37.5],freq:'QD 4 週服 2 週停',nt:['GIST/RCC 50 mg 4/2；pNET 37.5 mg QD']},
+{id:'fruq',n:'Fruquintinib',br:'Fruzaqla',c:'target',s:'vegf',f:'po',ca:['crc'],st:[[5,'OFRUQ5','5 mg cap'],[1,'OFRUQ1','1 mg cap']],u:'mg',d:5,p:[5,4,3],freq:'QD d1–21 q28d',nt:[]},
+{id:'ripre',n:'Ripretinib',br:'Qinlock',c:'target',s:'vegf',f:'po',ca:['sar'],st:[[50,'ORIPR5','50 mg tab']],u:'mg',d:150,freq:'QD',nt:['GIST 第四線']},
+/* EGFR mAb */
+{id:'cetux',n:'Cetuximab',br:'Erbitux',c:'target',s:'egfrmab',f:'inj',ca:['crc','hn'],st:[[100,'ICETU0','100 mg/20 mL']],u:'mg/m²',d:400,p:[400,250,500],nt:['負荷 400 mg/m² → 每週 250 mg/m²；或 500 mg/m² q2w','前置 H1 阻斷劑，監測 Mg']},
+{id:'pani',n:'Panitumumab',br:'Vectibix',c:'target',s:'egfrmab',f:'inj',ca:['crc'],st:[[100,'IPANI1','100 mg/5 mL']],u:'mg/kg',d:6,p:[6],nt:['q2w；需 RAS 野生型','皮膚毒性、低血鎂']},
+{id:'amiv',n:'Amivantamab',br:'Rybrevant',c:'target',s:'egfrmab',f:'inj',ca:['lung'],st:[[350,'IAMIV3','350 mg/7 mL']],u:'mg',d:1050,p:[1050,1400],freq:'<80 kg 1050 mg；≥80 kg 1400 mg',nt:['第一劑分兩天給予','輸注反應高']},
+/* CDK4/6 PI3K mTOR */
+{id:'palbo',n:'Palbociclib',br:'Ibrance',c:'target',s:'cdk',f:'po',ca:['breast'],st:[[125,'OPALB1','125 mg cap']],u:'mg',d:125,freq:'QD d1–21 q28d',hep:c=>c.child==='C'?R(75/125,'肝 60%','Child-Pugh C：建議 75 mg'):null,nt:['院內僅 125 mg 膠囊，減量需另開']},
+{id:'ribo',n:'Ribociclib',br:'Kisqali',c:'target',s:'cdk',f:'po',ca:['breast'],st:[[200,'ORIBO2','200 mg tab']],u:'mg',d:600,p:[600,400,200],freq:'QD d1–21 q28d',hep:c=>(c.child==='B'||c.child==='C')?R(400/600,'肝 67%','中重度肝功能不全：建議 400 mg'):null,nt:['監測 QTc、肝功能']},
+{id:'abema',n:'Abemaciclib',br:'Verzenio',c:'target',s:'cdk',f:'po',ca:['breast'],st:[[150,'OABEM1','150 mg tab'],[100,'OABEM6','100 mg tab']],u:'mg',d:150,p:[150,100],freq:'BID 連續',hep:c=>c.child==='C'?R(null,'肝 調整','Child-Pugh C：改為 QD','warn'):null,nt:['腹瀉：備 loperamide']},
+{id:'alpe',n:'Alpelisib',br:'Piqray',c:'target',s:'cdk',f:'po',ca:['breast'],st:[[150,'OALPE1','150 mg tab']],u:'mg',d:300,freq:'QD 隨餐',nt:['高血糖監測','皮疹預防']},
+{id:'capi',n:'Capivasertib',br:'Truqap',c:'target',s:'cdk',f:'po',ca:['breast'],st:[[200,'OCAPI2','200 mg tab']],u:'mg',d:400,freq:'BID 服 4 天停 3 天',nt:['高血糖、腹瀉']},
+{id:'evero',n:'Everolimus',br:'Afinitor',c:'target',s:'cdk',f:'po',ca:['breast','gu','neuro'],st:[[5,'OEVER1','5 mg tab']],u:'mg',d:10,p:[10,5],freq:'QD',hep:c=>c.child==='C'?R(.25,'肝 25%','Child-Pugh C：建議 2.5 mg','bad'):c.child==='B'?R(.5,'肝 50%','Child-Pugh B：建議 5 mg'):c.child==='A'?R(.75,'肝 75%','Child-Pugh A：建議 7.5 mg'):null,nt:['口腔炎：dexamethasone 漱口水預防','Certican 為移植用，非抗癌品項']},
+/* PARP */
+{id:'olap',n:'Olaparib',br:'Lynparza',c:'target',s:'parp',f:'po',ca:['gyn','breast','pros','hbp'],st:[[150,'OOLAP1','150 mg tab']],u:'mg',d:300,p:[300,250,200],freq:'BID',ren:c=>c.crcl<51&&c.crcl>=31?R(200/300,'腎 67%','CrCl 31–50：建議 200 mg BID'):c.crcl<31?R(null,'腎 資料不足','CrCl ≤30：不建議','bad'):null,nt:['錠劑與膠囊不可互換']},
+{id:'nira',n:'Niraparib',br:'Zejula',c:'target',s:'parp',f:'po',ca:['gyn'],st:[[100,'ONIRA1','100 mg tab']],u:'mg',d:200,p:[200,300,100],freq:'QD',hep:c=>c.bx>1.5?R(null,'肝 調整','中度肝功能不全：建議 100 mg','warn'):null,nt:['<77 kg 或 PLT <150k：起始 200 mg','監測血壓、血球']},
+{id:'tala',n:'Talazoparib',br:'Talzenna',c:'target',s:'parp',f:'po',ca:['breast','pros'],st:[[0.25,'OTALA0','0.25 mg cap']],u:'mg',d:1,p:[1,0.5],freq:'QD',ren:c=>c.crcl<60&&c.crcl>=30?R(.75,'腎 75%','CrCl 30–59：建議 0.75 mg'):c.crcl<30&&c.crcl>=15?R(.5,'腎 50%','CrCl 15–29：建議 0.5 mg'):null,nt:['併 enzalutamide 時 0.5 mg']},
+/* BRAF MEK FGFR */
+{id:'dabra',n:'Dabrafenib',br:'Tafinlar',c:'target',s:'braf',f:'po',ca:['mel','lung','hn'],st:[[75,'ODABR7','75 mg cap']],u:'mg',d:150,freq:'BID 空腹',nt:['併 trametinib；發燒症候群']},
+{id:'trame',n:'Trametinib',br:'Mekinist',c:'target',s:'braf',f:'po',ca:['mel','lung','hn'],st:[[2,'OTRAM2','2 mg tab']],u:'mg',d:2,freq:'QD 空腹',nt:['冷藏保存','監測 LVEF、視網膜']},
+{id:'enco',n:'Encorafenib',br:'Braftovi',c:'target',s:'braf',f:'po',ca:['crc','mel'],st:[[75,'OENCO7','75 mg cap']],u:'mg',d:300,p:[300,450],freq:'QD',nt:['CRC 併 cetuximab 300 mg；黑色素瘤 450 mg']},
+{id:'erda',n:'Erdafitinib',br:'Balversa',c:'target',s:'braf',f:'po',ca:['gu'],st:[[4,'OERDA4','4 mg tab']],u:'mg',d:8,p:[8,9],freq:'QD',nt:['依血磷調升至 9 mg','監測血磷、眼睛']},
+/* 血液腫瘤標靶 */
+{id:'ima',n:'Imatinib',br:'Glivec',c:'target',s:'heme',f:'po',ca:['leu','sar'],st:[[100,'OIMAT1','100 mg tab']],u:'mg',d:400,p:[400,600,800],freq:'QD 隨餐',ren:c=>c.crcl<40&&c.crcl>=20?R(null,'腎 調整','CrCl 20–39：起始不超過 400 mg','warn'):c.crcl<20?R(null,'腎 調整','CrCl <20：建議 100 mg 起始','bad'):null,nt:['水腫、肌肉痙攣']},
+{id:'dasa',n:'Dasatinib',br:'Sprycel',c:'target',s:'heme',f:'po',ca:['leu'],st:[[50,'ODASA5','50 mg tab'],[20,'ODASA2','20 mg tab']],u:'mg',d:100,p:[100,140,70],freq:'QD',nt:['肋膜積液；避免併用制酸劑']},
+{id:'nilo',n:'Nilotinib',br:'Tasigna',c:'target',s:'heme',f:'po',ca:['leu'],st:[[200,'ONILO2','200 mg cap'],[150,'ONILO1','150 mg cap']],u:'mg',d:300,p:[300,400],freq:'BID 空腹',nt:['QTc 監測；前後 2 小時禁食']},
+{id:'pona',n:'Ponatinib',br:'Iclusig',c:'target',s:'heme',f:'po',ca:['leu'],st:[[15,'OPONA1','15 mg tab']],u:'mg',d:45,p:[45,30,15],freq:'QD',nt:['動脈血栓事件風險']},
+{id:'asci',n:'Asciminib',br:'Scemblix',c:'target',s:'heme',f:'po',ca:['leu'],st:[[40,'OASCI7','40 mg tab']],u:'mg',d:80,p:[80,40],freq:'QD 或 40 mg BID 空腹',nt:['T315I：200 mg BID']},
+{id:'ibru',n:'Ibrutinib',br:'Imbruvica',c:'target',s:'heme',f:'po',ca:['leu','lym'],st:[[140,'OIBRU1','140 mg cap']],u:'mg',d:420,p:[420,560],freq:'QD',hep:c=>c.child==='C'?AVOID('肝 避免','Child-Pugh C：避免'):c.child==='B'?R(null,'肝 調整','Child-Pugh B：建議 70 mg','bad'):c.child==='A'?R(null,'肝 調整','Child-Pugh A：建議 140 mg','warn'):null,nt:['心房顫動、出血風險','CYP3A 交互作用多']},
+{id:'acala',n:'Acalabrutinib',br:'Calquence',c:'target',s:'heme',f:'po',ca:['leu','lym'],st:[[100,'OACAL1','100 mg tab']],u:'mg',d:100,freq:'BID',hep:c=>c.child==='C'?AVOID('肝 避免','Child-Pugh C：避免'):null,nt:[]},
+{id:'zanu',n:'Zanubrutinib',br:'Brukinsa',c:'target',s:'heme',f:'po',ca:['leu','lym'],st:[[80,'OZANU8','80 mg cap']],u:'mg',d:320,p:[320,160],freq:'QD 或 160 mg BID',hep:c=>c.child==='C'?R(null,'肝 調整','重度肝功能不全：建議 80 mg BID','warn'):null,nt:[]},
+{id:'tira',n:'Tirabrutinib',br:'Velexbru',c:'target',s:'heme',f:'po',ca:['lym','cns'],st:[[80,'OTIRA8','80 mg tab']],u:'mg',d:480,freq:'QD 空腹',nt:['PCNSL']},
+{id:'vene',n:'Venetoclax',br:'Venclexta',c:'target',s:'heme',f:'po',ca:['leu'],st:[[100,'OVENE1','100 mg tab']],u:'mg',d:400,p:[400,100,200],freq:'QD 隨餐（劑量遞增）',hep:c=>c.child==='C'?R(.5,'肝 50%','Child-Pugh C：建議減量 50%'):null,nt:['腫瘤溶解症候群預防：水化、allopurinol','CYP3A／P-gp 抑制劑需大幅減量']},
+{id:'gilt',n:'Gilteritinib',br:'Xospata',c:'target',s:'heme',f:'po',ca:['leu'],st:[[40,'OGILT4','40 mg tab']],u:'mg',d:120,freq:'QD',nt:['FLT3 突變；分化症候群、QTc']},
+{id:'quiz',n:'Quizartinib',br:'Vanflyta',c:'target',s:'heme',f:'po',ca:['leu'],st:[[26.5,'OQUIZ2','26.5 mg tab'],[17.7,'OQUIZ1','17.7 mg tab']],u:'mg',d:35.4,p:[35.4,53,26.5,17.7],freq:'QD',nt:['QTc 延長；併強效 CYP3A 抑制劑需減量']},
+{id:'ruxo',n:'Ruxolitinib',br:'Jakavi',c:'target',s:'heme',f:'po',ca:['mpn'],st:[[20,'ORUXO2','20 mg tab'],[5,'ORUXO5','5 mg tab']],u:'mg',d:20,p:[20,15,10,5],freq:'BID',ren:c=>c.crcl<60?R(null,'腎 調整','CrCl <60：依 PLT 減量（約 50%）','warn'):null,nt:['依 PLT 決定起始劑量','外用乳膏 Lumirix 非抗癌品項']},
+{id:'mome',n:'Momelotinib',br:'Omjjara',c:'target',s:'heme',f:'po',ca:['mpn'],st:[[200,'OMOME2','200 mg tab']],u:'mg',d:200,freq:'QD',hep:c=>c.child==='C'?R(150/200,'肝 75%','Child-Pugh C：建議 150 mg'):null,nt:['骨髓纖維化併貧血']},
+{id:'bort',n:'Bortezomib',br:'Velcade',c:'target',s:'heme',f:'inj',ca:['mm','lym'],st:[[3.5,'IBORT3']],u:'mg/m²',d:1.3,p:[1.3,1,0.7],
+ hep:c=>c.bx>1.5?R(.7/1.3,'肝 54%','Bilirubin >1.5×ULN：首療程降至 0.7 mg/m²'):null,nt:['SC 2.5 mg/mL、IV 1 mg/mL 濃度不同','帶狀疱疹預防','周邊神經病變']},
+{id:'carf',n:'Carfilzomib',br:'Kyprolis',c:'target',s:'heme',f:'inj',ca:['mm'],st:[[30,'ICARF3']],u:'mg/m²',d:56,p:[20,27,56,70],max:null,nt:['BSA 上限 2.2 m²','第一療程 d1–2 為 20 mg/m²','心臟毒性，水化']},
+{id:'ixa',n:'Ixazomib',br:'Ninlaro',c:'target',s:'heme',f:'po',ca:['mm'],st:[[4,'OIXAZ4','4 mg cap']],u:'mg',d:4,freq:'每週一次 d1、8、15',ren:c=>c.crcl<30?R(.75,'腎 3 mg','CrCl <30：建議 3 mg'):null,hep:c=>c.bx>1.5?R(.75,'肝 3 mg','中重度肝功能不全：建議 3 mg'):null,nt:['院內僅 4 mg 膠囊']},
+/* 其他單株抗體 */
+{id:'rtx',n:'Rituximab',br:'Mabthera／BS Truxima',c:'target',s:'mab',f:'inj',ca:['lym','leu'],st:[[100,'IRITU1','Mabthera 100 mg'],[500,'IRITU5','Mabthera 500 mg'],[100,'IRITUB','BS Truxima 100 mg'],[500,'IRITUS','BS Truxima 500 mg']],u:'mg/m²',d:375,p:[375,500],nt:['首次輸注速率漸進；前置 acetaminophen、H1、類固醇','HBV 篩檢與預防']},
+{id:'rtxsc',n:'Rituximab 皮下',br:'Mabthera SC',c:'target',s:'mab',f:'inj',ca:['lym'],st:[[1400,'IRITU4','1400 mg/11.7 mL']],u:'mg',d:1400,freq:'固定劑量',nt:['首劑必須為靜脈劑型']},
+{id:'obinu',n:'Obinutuzumab',br:'Gazyva',c:'target',s:'mab',f:'inj',ca:['lym','leu'],st:[[1000,'IOBIN1']],u:'mg',d:1000,freq:'固定劑量',nt:['CLL 第一劑分 100 mg + 900 mg']},
+{id:'dara',n:'Daratumumab',br:'Darzalex',c:'target',s:'mab',f:'inj',ca:['mm'],st:[[100,'IDARA1','IV 100 mg/5 mL']],u:'mg/kg',d:16,p:[16],nt:['IV 16 mg/kg；干擾交叉配血，輸血前先做表型','皮下劑型另列']},
+{id:'darasc',n:'Daratumumab 皮下',br:'Darzalex SC',c:'target',s:'mab',f:'inj',ca:['mm'],st:[[1800,'IDARA5','1800 mg/15 mL']],u:'mg',d:1800,freq:'固定劑量',nt:['3–5 分鐘腹部皮下注射']},
+{id:'elotu',n:'Elotuzumab',br:'Empliciti',c:'target',s:'mab',f:'inj',ca:['mm'],st:[[300,'IELOT3']],u:'mg/kg',d:10,p:[10,20],nt:[]},
+{id:'tafa',n:'Tafasitamab',br:'Minjuvi',c:'target',s:'mab',f:'inj',ca:['lym'],st:[[200,'ITAFA2']],u:'mg/kg',d:12,p:[12],nt:['併 lenalidomide']},
+{id:'zolbe',n:'Zolbetuximab',br:'Vyloy',c:'target',s:'mab',f:'inj',ca:['ugi'],st:[[100,'IZOLB1']],u:'mg/m²',d:800,p:[800,600,400],nt:['負荷 800 mg/m² → 600 mg/m² q3w 或 400 mg/m² q2w','噁心嘔吐嚴重，需強效止吐']},
+{id:'dinu',n:'Dinutuximab beta',br:'Qarziba',c:'target',s:'mab',f:'inj',ca:['sar'],st:[[20,'IDINU2','20 mg/4.5 mL']],u:'mg/m²',d:10,p:[10],nt:['神經母細胞瘤；疼痛控制','每療程 100 mg/m² 分次']},
+
+/* 免疫 */
+{id:'pembro',n:'Pembrolizumab',br:'Keytruda',c:'io',s:'pd1',f:'inj',ca:['lung','breast','hn','gu','gyn','ugi','crc','mel','lym','hbp'],st:[[100,'IPEMB1','100 mg/4 mL']],u:'mg',d:200,p:[200,400],freq:'200 mg q3w 或 400 mg q6w',nt:['免疫相關不良反應：甲狀腺、肝、肺、腸、皮膚']},
+{id:'nivo',n:'Nivolumab',br:'Opdivo',c:'io',s:'pd1',f:'inj',ca:['lung','gu','ugi','hn','mel','hbp','crc','lym'],st:[[120,'INIVO3','120 mg/12 mL'],[20,'INIVO2','20 mg/2 mL']],u:'mg',d:240,p:[240,480,360],freq:'240 mg q2w／480 mg q4w／360 mg q3w',nt:['亦可依 mg/kg（3 mg/kg 或 1 mg/kg 併 ipilimumab）']},
+{id:'tisle',n:'Tislelizumab',br:'Tevimbra',c:'io',s:'pd1',f:'inj',ca:['ugi','lung','hbp'],st:[[100,'ITISL1','100 mg/10 mL']],u:'mg',d:200,freq:'q3w',nt:[]},
+{id:'atezo',n:'Atezolizumab',br:'Tecentriq',c:'io',s:'pdl1',f:'inj',ca:['lung','hbp','breast'],st:[[1200,'IATEZ1','1200 mg/20 mL']],u:'mg',d:1200,freq:'q3w',nt:['HCC 併 bevacizumab 15 mg/kg']},
+{id:'durva',n:'Durvalumab',br:'Imfinzi',c:'io',s:'pdl1',f:'inj',ca:['lung','hbp','gyn'],st:[[500,'IDURV5','500 mg/10 mL'],[120,'IDURV1','120 mg/2.4 mL']],u:'mg',d:1500,p:[1500,1120,10],freq:'1500 mg q4w（<30 kg 依 mg/kg）',nt:['併化療時 1500 mg q3w','STRIDE：tremelimumab 300 mg 單次 + durvalumab 1500 mg']},
+{id:'avel',n:'Avelumab',br:'Bavencio',c:'io',s:'pdl1',f:'inj',ca:['gu'],st:[[200,'IAVEL2','200 mg/10 mL']],u:'mg',d:800,freq:'q2w',nt:['前 4 次需前置 acetaminophen、H1']},
+{id:'ipi',n:'Ipilimumab',br:'Yervoy',c:'io',s:'ctla4',f:'inj',ca:['mel','gu','lung','hbp','crc'],st:[[50,'IIPIL5','50 mg/10 mL']],u:'mg/kg',d:1,p:[1,3],nt:['依療程：1 mg/kg（併 nivo 3 mg/kg）或 3 mg/kg','免疫相關結腸炎']},
+{id:'treme',n:'Tremelimumab',br:'Imjudo',c:'io',s:'ctla4',f:'inj',ca:['hbp','lung'],st:[[300,'ITREM3','300 mg/15 mL']],u:'mg',d:300,p:[300,75],freq:'HCC 單次 300 mg；NSCLC 75 mg',nt:[]},
+{id:'blina',n:'Blinatumomab',br:'Blincyto',c:'io',s:'bite',f:'inj',ca:['leu'],st:[[35,'IBLIN3','35 µg']],u:'µg/day',su:'µg',d:28,p:[9,28],freq:'連續輸注',nt:['≥45 kg：第一週 9 µg/day 後 28 µg/day','CRS、神經毒性；前置 dexamethasone']},
+{id:'epco',n:'Epcoritamab',br:'Epkinly',c:'io',s:'bite',f:'inj',ca:['lym'],st:[[4,'IEPKI4','4 mg/0.8 mL']],u:'mg',d:48,p:[0.16,0.8,48],freq:'皮下劑量遞增',nt:['C1：0.16 → 0.8 → 48 mg','院內僅 4 mg 小瓶，48 mg 劑型需確認','CRS 預防']},
+{id:'glofi',n:'Glofitamab',br:'Columvi',c:'io',s:'bite',f:'inj',ca:['lym'],st:[[10,'IGLOF1','10 mg/10 mL'],[2.5,'IGLOF2','2.5 mg/2.5 mL']],u:'mg',d:30,p:[2.5,10,30],freq:'劑量遞增',nt:['給藥前 7 天 obinutuzumab 1000 mg 預處理','CRS 預防']},
+{id:'elra',n:'Elranatamab',br:'Elrexfio',c:'io',s:'bite',f:'inj',ca:['mm'],st:[[76,'IELRA7','76 mg/1.9 mL']],u:'mg',d:76,p:[12,32,76],freq:'皮下劑量遞增 12 → 32 → 76 mg',nt:['CRS、ICANS 監測']},
+{id:'tarla',n:'Tarlatamab',br:'Imdelltra',c:'io',s:'bite',f:'inj',ca:['lung'],st:[[10,'ITARL3','10 mg'],[1,'ITARL2','1 mg']],u:'mg',d:10,p:[1,10],freq:'C1D1 1 mg → 10 mg q2w',nt:['SCLC；CRS、ICANS 監測','亦有恩慈品項 ITARL0／ITARL1']},
+{id:'lena',n:'Lenalidomide',br:'Leavdo',c:'io',s:'imid',f:'po',ca:['mm','lym','leu'],st:[[25,'OLENA2','25 mg cap'],[10,'OLENA1','10 mg cap']],u:'mg',d:25,p:[25,10,15,20],freq:'QD d1–21 q28d',ren:lenaRen,nt:['致畸胎：避孕計畫','血栓預防（aspirin 或抗凝血劑）']},
+{id:'poma',n:'Pomalidomide',br:'Pomalyst',c:'io',s:'imid',f:'po',ca:['mm'],st:[[4,'OPOMA4','4 mg cap']],u:'mg',d:4,freq:'QD d1–21 q28d',ren:c=>(c.rrt==='hd')?R(.75,'腎 3 mg','透析：建議 3 mg，透析後給藥'):null,hep:c=>c.child==='C'?R(.5,'肝 2 mg','Child-Pugh C：建議 2 mg'):(c.child==='A'||c.child==='B')?R(.75,'肝 3 mg','Child-Pugh A/B：建議 3 mg'):null,nt:['致畸胎','血栓預防']},
+{id:'thal',n:'Thalidomide',br:'Thado',c:'io',s:'imid',f:'po',ca:['mm'],st:[[50,'OTHAL5','50 mg cap']],u:'mg',d:100,p:[100,200,50],freq:'QHS',nt:['致畸胎；周邊神經病變、嗜睡','血栓預防']},
+{id:'ifn',n:'Interferon alfa-2a',br:'Feronsure',c:'io',s:'oio',f:'inj',ca:['mpn','mel','lym'],st:[[3,'IINTE3','3 MIU/0.5 mL']],u:'MIU',su:'MIU',d:3,p:[3],freq:'依適應症',nt:['類流感症狀、憂鬱']},
+{id:'bcg',n:'BCG 膀胱灌注',br:'SII-ONCO-BCG',c:'io',s:'oio',f:'inj',ca:['gu'],st:[[40,'IBCG40','40 mg']],u:'mg',d:40,freq:'每週 × 6 次後維持',nt:['膀胱內灌注，非注射','活菌製劑，配製需生物安全防護']},
+
+/* 其他：荷爾蒙 */
+{id:'tam',n:'Tamoxifen',br:'Nolvadex',c:'other',s:'horm',f:'po',ca:['breast'],st:[[10,'OTAMO1','10 mg tab']],u:'mg',d:20,freq:'QD',nt:['強效 CYP2D6 抑制劑（paroxetine、fluoxetine）避免','血栓、子宮內膜風險']},
+{id:'ana',n:'Anastrozole',br:'Anazo',c:'other',s:'horm',f:'po',ca:['breast'],st:[[1,'OANAS1','1 mg tab']],u:'mg',d:1,freq:'QD',nt:['骨質密度監測']},
+{id:'letro',n:'Letrozole',br:'Femara',c:'other',s:'horm',f:'po',ca:['breast'],st:[[2.5,'OLETR2','2.5 mg tab']],u:'mg',d:2.5,freq:'QD',nt:[]},
+{id:'exem',n:'Exemestane',br:'Aromasin',c:'other',s:'horm',f:'po',ca:['breast'],st:[[25,'OEXEM2','25 mg tab']],u:'mg',d:25,freq:'QD 飯後',nt:[]},
+{id:'fulv',n:'Fulvestrant',br:'Faslodex／Fustron',c:'other',s:'horm',f:'inj',ca:['breast'],st:[[250,'IFULV2','Faslodex 250 mg/5 mL'],[250,'IFULV5','Fustron 250 mg/5 mL']],u:'mg',d:500,freq:'d1、15、29 後每月',hep:c=>c.child==='B'?R(.5,'肝 250 mg','Child-Pugh B：建議 250 mg'):null,nt:['兩側臀部各 250 mg IM']},
+{id:'leup',n:'Leuprorelin',br:'Leuplin／Eligard',c:'other',s:'horm',f:'inj',ca:['pros','breast'],st:[[3.75,'ILEUP3','3.75 mg（1M）'],[11.25,'ILEUP5','11.25 mg（3M）'],[22.5,'ILEUP2','22.5 mg Eligard（3M）']],u:'mg',d:11.25,p:[3.75,11.25,22.5],freq:'依劑型 1 或 3 個月',nt:['起始期 flare：可短期併抗雄性素']},
+{id:'gose',n:'Goserelin',br:'Zoladex LA',c:'other',s:'horm',f:'inj',ca:['pros','breast'],st:[[10.8,'IGOSE1','10.8 mg']],u:'mg',d:10.8,freq:'每 12 週',nt:[]},
+{id:'tript',n:'Triptorelin',br:'Diphereline／Pamorelin',c:'other',s:'horm',f:'inj',ca:['pros','breast'],st:[[3.75,'ITRIP3','3.75 mg'],[11.25,'ITRIP1','11.25 mg'],[22.5,'ITRIP2','22.5 mg']],u:'mg',d:11.25,p:[3.75,11.25,22.5],freq:'1／3／6 個月',nt:['Decapeptyl 0.1 mg 為生殖醫學用']},
+{id:'dega',n:'Degarelix',br:'Firmagon',c:'other',s:'horm',f:'inj',ca:['pros'],st:[[120,'IDEGA1','120 mg'],[80,'IDEGA8','80 mg']],u:'mg',d:240,p:[240,80],freq:'負荷 240 mg（120 mg × 2）→ 每月 80 mg',nt:['無 flare']},
+{id:'bica',n:'Bicalutamide',br:'Casodex',c:'other',s:'horm',f:'po',ca:['pros'],st:[[50,'OBICA5','50 mg tab']],u:'mg',d:50,p:[50,150],freq:'QD',nt:[]},
+{id:'cypro',n:'Cyproterone',br:'Androcur',c:'other',s:'horm',f:'po',ca:['pros'],st:[[50,'OCYPR5','50 mg tab']],u:'mg',d:100,freq:'BID–TID',nt:['肝毒性監測']},
+{id:'abi',n:'Abiraterone',br:'Zytiga／Abiratred',c:'other',s:'horm',f:'po',ca:['pros'],st:[[250,'OABIR2','250 mg tab'],[500,'OABIR5','500 mg tab']],u:'mg',d:1000,freq:'QD 空腹 + prednisolone',hep:c=>c.child==='C'?AVOID('肝 避免','Child-Pugh C：避免'):c.child==='B'?R(.25,'肝 250 mg','Child-Pugh B：建議 250 mg QD','bad'):null,nt:['監測血壓、K、肝功能']},
+{id:'enza',n:'Enzalutamide',br:'Xtandi',c:'other',s:'horm',f:'po',ca:['pros'],st:[[40,'OENZA4','40 mg tab']],u:'mg',d:160,freq:'QD',nt:['癲癇風險；CYP3A4 誘導劑']},
+{id:'apalu',n:'Apalutamide',br:'Erleada',c:'other',s:'horm',f:'po',ca:['pros'],st:[[60,'OAPAL6','60 mg tab']],u:'mg',d:240,freq:'QD',nt:['皮疹、甲狀腺功能']},
+{id:'daro',n:'Darolutamide',br:'Nubeqa',c:'other',s:'horm',f:'po',ca:['pros'],st:[[300,'ODARO3','300 mg tab']],u:'mg',d:600,freq:'BID 隨餐',ren:c=>c.crcl<30?R(.5,'腎 300 mg','eGFR 15–29：建議 300 mg BID'):null,hep:c=>c.child==='B'?R(.5,'肝 300 mg','Child-Pugh B：建議 300 mg BID'):null,nt:[]},
+{id:'mege',n:'Megestrol',br:'Megest',c:'other',s:'horm',f:'po',ca:['breast','gyn','sup'],st:[[40,'OMEGE1','40 mg/mL 懸液']],u:'mg',d:160,p:[160,800],freq:'依適應症',nt:['癌症惡病質 400–800 mg/day','血栓風險']},
+{id:'mpa',n:'Medroxyprogesterone',br:'Mepro',c:'other',s:'horm',f:'po',ca:['gyn','breast'],st:[[500,'OMEDR5','500 mg tab']],u:'mg',d:500,freq:'依療程',nt:['Provera 10 mg 為婦科一般用']},
+{id:'octr',n:'Octreotide LAR',br:'Sandostatin LAR',c:'other',s:'horm',f:'inj',ca:['neuro'],st:[[20,'IOCTR2','20 mg']],u:'mg',d:30,p:[20,30],freq:'每 4 週 IM',nt:['院內 20 mg 小瓶']},
+{id:'lanr',n:'Lanreotide',br:'Somatuline',c:'other',s:'horm',f:'inj',ca:['neuro'],st:[[120,'ILANR1','120 mg']],u:'mg',d:120,freq:'每 4 週深部皮下',nt:[]},
+/* 其他：支持性 */
+{id:'lv',n:'Leucovorin',br:'Covorin',c:'other',s:'supp',f:'inj',ca:['crc','ugi','hbp','sup'],st:[[50,'ILEUC5','50 mg/5 mL']],u:'mg/m²',d:400,p:[400,200,20],nt:['FOLFOX/FOLFIRI 400 mg/m²（racemic）','HD-MTX rescue 依 MTX 濃度調整']},
+{id:'lvpo',n:'Calcium folinate',br:'Folina',c:'other',s:'supp',f:'po',ca:['sup'],st:[[15,'OCALC1','15 mg tab']],u:'mg',d:15,freq:'依處方',nt:['MTX rescue 或併 Ufur']},
+{id:'mesna',n:'Mesna',br:'Uromitexan',c:'other',s:'supp',f:'inj',ca:['sar','sup'],st:[[400,'IMESN1','400 mg/4 mL']],u:'mg/m²',d:360,p:[360,240,600],nt:['常見：ifosfamide 劑量 20% 於 0、4、8 小時','或與 ifosfamide 等量連續輸注']},
+/* 新增品項（chemo-amdc） */
+{id:'dact',n:'Dactinomycin',br:'Dactilon',c:'chemo',s:'anth',f:'inj',ca:['sar','gyn'],st:[[0.5,'IDACT5','0.5 mg']],u:'mg/m²',d:1.25,p:[1.25,2],nt:['兒科多以 µg/kg 計，請確認單位','單次上限依療程（常見 2 mg），請依療程規範確認']},
+{id:'phesgo',n:'Pertuzumab/trastuzumab 皮下',br:'Phesgo',c:'target',s:'her2',f:'inj',ca:['breast'],st:[[1200,'IPHES1','1200/600 mg 15 mL'],[600,'IPHES6','600/600 mg 10 mL']],u:'mg',d:1200,p:[1200,600],freq:'負荷 1200/600 mg → 600/600 mg q3w',nt:['劑量以 pertuzumab 量表示','負荷劑量 15 mL 於 8 分鐘、維持劑量 10 mL 於 5 分鐘 SC（大腿）','負荷後觀察 30 分鐘、維持後 15 分鐘']},
+{id:'mido',n:'Midostaurin',br:'Rydapt',c:'target',s:'heme',f:'po',ca:['leu'],st:[[25,'OMIDO5','25 mg cap']],u:'mg',d:50,p:[50,100],freq:'BID',nt:['FLT3+ AML：50 mg BID（D8–21 併化療）','全身性肥大細胞症：100 mg BID']},
+{id:'soto',n:'Sotorasib',br:'Lumakras',c:'target',s:'egfr',f:'po',ca:['lung','crc'],st:[[120,'OSOTO1','120 mg tab']],u:'mg',d:960,p:[960,240],freq:'QD',nt:['KRAS G12C','監測肝功能']},
+{id:'tuci',n:'Tucidinostat',br:'Kepida',c:'target',s:'heme',f:'po',ca:['lym','breast'],st:[[5,'OTUCI5','5 mg tab']],u:'mg',d:30,p:[30,20],freq:'每週兩次（間隔 ≥3 天）',nt:['PTCL：30 mg BIW；乳癌併 exemestane：30 mg BIW（依 TFDA 仿單確認）']},
+{id:'fedra',n:'Fedratinib',br:'Inrebic（恩慈）',c:'target',s:'heme',f:'po',ca:['mpn'],st:[[100,'OFEDR1','100 mg cap']],u:'mg',d:400,p:[400,300,200],freq:'QD',ren:c=>c.crcl<30?R(200/400,'腎 200 mg','CrCl 15–29：建議 200 mg QD'):null,nt:['開始前及治療中監測 thiamine（Wernicke 腦病變）','強效 CYP3A4 抑制劑併用需減為 200 mg']},
+{id:'lu177',n:'Lutetium-177 vipivotide tetraxetan',br:'Pluvicto',c:'other',s:'horm',f:'inj',ca:['pros'],st:[[7.4,'MLU177','7.4 GBq']],u:'GBq',su:'GBq',d:7.4,freq:'q6w × 6',nt:['核醫科處置；固定 7.4 GBq','放射防護與唾液腺／腎毒性監測']},
+{id:'ra223',n:'Radium-223 dichloride',br:'Xofigo',c:'other',s:'horm',f:'inj',ca:['pros'],st:[[6600,'MRA223','6600 kBq/6 mL']],u:'kBq/kg',su:'kBq',d:55,p:[55],freq:'q4w × 6',nt:['核醫科處置；55 kBq/kg','僅限骨轉移、無內臟轉移之 mCRPC']},
+{id:'kymr',n:'Tisagenlecleucel (CAR-T)',br:'Kymriah',c:'io',s:'oio',f:'inj',ca:['lym','leu'],st:[[1,'ITISA0','1 袋']],u:'袋',su:'袋',d:1,freq:'單次',nt:['劑量依細胞數（病人專屬製品），無需計算','給藥前淋巴細胞清除化療；備妥 tocilizumab','CRS／ICANS 監測']},
+{id:'rasb',n:'Rasburicase',br:'Fasturtec',c:'other',s:'supp',f:'inj',ca:['sup'],st:[[1.5,'IRASB1','1.5 mg']],u:'mg/kg',d:0.2,p:[0.2,0.15],nt:['G6PD 缺乏禁用','亦常用固定 3–6 mg 單次']},
+{id:'filg',n:'Filgrastim',br:'Nivestim',c:'other',s:'supp',f:'inj',ca:['sup'],st:[[300,'IFILG0','300 µg'],[150,'IFILG1','150 µg']],u:'µg/kg',su:'µg',d:5,p:[5],nt:['化療後 24–72 小時開始']},
+{id:'pegf',n:'Pegfilgrastim',br:'BS Fulphila',c:'other',s:'supp',f:'inj',ca:['sup'],st:[[6,'IPEGF0','6 mg']],u:'mg',d:6,freq:'每療程一次',nt:['化療結束後 24 小時以上給予']},
+{id:'zole',n:'Zoledronic acid',br:'Zobonic',c:'other',s:'supp',f:'inj',ca:['sup','mm','breast','pros'],st:[[4,'IZOLE4','4 mg']],u:'mg',d:4,freq:'q3–4w 或 q12w',
+ ren:c=>crBands(c,[[60,1],[50,3.5/4,'腎 3.5 mg','CrCl 50–60：建議 3.5 mg'],[40,3.3/4,'腎 3.3 mg','CrCl 40–49：建議 3.3 mg'],[30,3/4,'腎 3 mg','CrCl 30–39：建議 3 mg'],[0,0,'腎 避免','CrCl <30：不建議']]),nt:['顎骨壞死：給藥前牙科評估','Aclasta 5 mg 為骨鬆用']},
+{id:'xgeva',n:'Denosumab',br:'Xgeva',c:'other',s:'supp',f:'inj',ca:['sup','mm','breast','pros'],st:[[120,'IDENO1','120 mg']],u:'mg',d:120,freq:'q4w SC',ren:c=>c.crcl<30?R(null,'低血鈣風險','CrCl <30：低血鈣風險高，補充鈣與維生素 D','warn'):null,nt:['Prolia 60 mg 為骨鬆用']},
+{id:'pami',n:'Pamidronate',br:'Pamisol',c:'other',s:'supp',f:'inj',ca:['sup','mm'],st:[[15,'IPAMI1','15 mg']],u:'mg',d:90,p:[90,60],freq:'q4w',ren:c=>c.crcl<30?R(null,'腎 注意','CrCl <30：延長輸注時間並謹慎使用','warn'):null,nt:[]},
+{id:'pler',n:'Plerixafor',br:'Mozobil',c:'other',s:'supp',f:'inj',ca:['sup','mm','lym'],st:[[24,'IPLER2','24 mg/1.2 mL']],u:'mg/kg',d:0.24,p:[0.24],max:40,ren:c=>c.crcl<=50?R(.16/.24,'腎 0.16','CrCl ≤50：建議 0.16 mg/kg（上限 27 mg）'):null,nt:['周邊血幹細胞動員']},
+/* 其他：止吐 */
+{id:'fosap',n:'Fosaprepitant',br:'Emend IV',c:'other',s:'emesis',f:'inj',ca:['sup'],st:[[150,'IAPRE1','150 mg']],u:'mg',d:150,freq:'化療前 30 分鐘',nt:['降低 dexamethasone 劑量（CYP3A4）']},
+{id:'aprep',n:'Aprepitant',br:'Emend',c:'other',s:'emesis',f:'po',ca:['sup'],st:[[125,'OAPRE1','125 mg cap']],u:'mg',d:125,freq:'D1 125 mg → D2–3 80 mg',nt:['院內僅 125 mg 膠囊']},
+{id:'akyn',n:'Netupitant/palonosetron',br:'Akynzeo',c:'other',s:'emesis',f:'po',ca:['sup'],st:[[300,'OAKYN0','300/0.5 mg cap']],u:'mg',d:300,freq:'化療前 1 小時單次',nt:['已含 5-HT3 拮抗劑']},
+{id:'palo',n:'Palonosetron',br:'Aloxi',c:'other',s:'emesis',f:'inj',ca:['sup'],st:[[0.25,'IPALO2','250 µg']],u:'mg',d:0.25,freq:'化療前 30 分鐘',nt:[]},
+{id:'grani',n:'Granisetron',br:'Setron／Kytril',c:'other',s:'emesis',f:'inj',ca:['sup'],st:[[3,'IGRAN1','3 mg/3 mL']],u:'mg',d:1,p:[1,3],freq:'化療前',nt:['口服 1 mg 錠：OGRAN1']},
+{id:'olan',n:'Olanzapine ODT',br:'Olan',c:'other',s:'emesis',f:'po',ca:['sup'],st:[[5,'OOLAN0','5 mg ODT']],u:'mg',d:5,p:[5,10],freq:'QHS D1–4',nt:['高致吐性療程四合一止吐','嗜睡']}
+];
+
+/* ---------- 必要資訊（仿單重點） ----------
+ dil 稀釋／配製；inf 給藥途徑與時間；stab 配製後安定性；eq 器材／避光；ves 外滲分類 V=起泡性 I=刺激性 N=非刺激；
+ eme 致吐 H/M/L/m（高／中／低／極低）；max 劑量上限或累積；food 與食物；ddi 重要交互作用；
+ src 來源；chk 核對狀態：0=依 US FDA 仿單整理、尚未與 TFDA 仿單核對；1=已核對 TFDA 仿單 */
+const INFO={
+cis:{dil:'NS 或 D5½NS 稀釋（不可用含鋁針具）',inf:'IV 1–2 小時（依療程可 6–8 小時）',stab:'稀釋後室溫 6 小時（US PI）；勿冷藏（會沉澱）',eq:'避光；不可接觸鋁',ves:'I',eme:'H',max:'單次 >100 mg/m² 需再確認'},
+carbo:{dil:'D5W 或 NS，可稀釋至 0.5 mg/mL',inf:'IV 15–60 分鐘',stab:'稀釋後室溫 8 小時（US PI）',eq:'不可接觸鋁',ves:'I',eme:'M（AUC ≥4 視為 H）',max:'Calvert GFR 上限 125 → AUC×150 mg'},
+oxali:{dil:'僅 D5W 250–500 mL（禁用 NaCl／含氯溶液）',inf:'IV 2 小時（過敏或急性神經毒性可延長至 6 小時）',stab:'稀釋後室溫 6 小時、冷藏 24 小時（US PI）',eq:'不可接觸鋁；與鹼性藥物（5-FU）勿同管混合',ves:'I（可能起泡）',eme:'M'},
+pacli:{dil:'NS 或 D5W 稀釋至 0.3–1.2 mg/mL',inf:'IV 3 小時（或依療程 1 小時／24 小時）',stab:'稀釋後室溫 27 小時（US PI）',eq:'non-PVC 輸液袋與管路；線上 ≤0.22 µm 濾器',ves:'I（大量外滲可起泡）',eme:'L'},
+nabp:{dil:'每瓶 100 mg 以 NS 20 mL 沿瓶壁緩慢注入，靜置 5 分鐘後輕旋，濃度 5 mg/mL，不需再稀釋',inf:'IV 30 分鐘',stab:'瓶內冷藏 24 小時；輸注袋冷藏 24 小時＋室溫 4 小時（US PI）',eq:'不需特殊濾器；勿使用 ≤15 µm 濾器',ves:'I',eme:'L'},
+doce:{dil:'NS 或 D5W 稀釋至 0.3–0.74 mg/mL',inf:'IV 1 小時',stab:'稀釋後室溫 4–6 小時內用完（依廠牌，US PI）',eq:'non-PVC 輸液袋',ves:'I',eme:'L'},
+caba:{dil:'60 mg/1.5 mL 依廠牌稀釋步驟後，以 NS 或 D5W 稀釋至 0.10–0.26 mg/mL',inf:'IV 1 小時',stab:'稀釋後室溫 8 小時或冷藏 24 小時（US PI）',eq:'non-PVC；線上 0.2 µm 濾器',ves:'I',eme:'L'},
+eribu:{dil:'可不稀釋直接推注，或以 NS 100 mL 稀釋（不可用 D5W）',inf:'IV 2–5 分鐘',stab:'未稀釋於針筒或稀釋後室溫 4 小時、冷藏 24 小時（US PI）',ves:'N',eme:'L'},
+vcr:{dil:'NS 稀釋於小袋（建議 25–50 mL mini-bag）',inf:'IV 5–10 分鐘（小袋滴注）',stab:'依院內規範',eq:'⚠ 僅限靜脈，鞘內注射致死；標示「For IV use only」',ves:'V',eme:'m',max:'單次上限 2 mg'},
+vbl:{dil:'NS 稀釋（mini-bag）',inf:'IV 5–10 分鐘',eq:'⚠ 僅限靜脈，鞘內注射致死',ves:'V',eme:'m'},
+vnr:{dil:'NS 或 D5W 稀釋至 0.5–2 mg/mL（IV bag）或 1.5–3 mg/mL（針筒）',inf:'IV 6–10 分鐘，之後以 ≥75–125 mL 輸液沖管',stab:'稀釋後室溫 24 小時（US PI）',eq:'⚠ 僅限靜脈',ves:'V',eme:'L'},
+vnrpo:{food:'隨餐，整顆吞服勿咀嚼',eme:'M',ddi:'強效 CYP3A4 抑制劑／誘導劑'},
+fu:{dil:'推注可不稀釋',inf:'IV push 數分鐘',ves:'N（I）',eme:'L',ddi:'Warfarin INR 上升'},
+fuci:{dil:'NS 或 D5W 置於攜帶式輸注器',inf:'連續輸注 46 小時（依療程）',stab:'依輸注器廠牌',ves:'N',eme:'L'},
+cape:{food:'餐後 30 分鐘內服用',eme:'L',ddi:'Warfarin（INR 上升，需密切監測）；phenytoin 濃度上升',max:'CrCl <30 禁用'},
+ts1:{food:'餐後服用',eme:'L',ddi:'禁止與其他 fluoropyrimidine 併用（停藥後至少 7 天洗除期）'},
+ufur:{food:'空腹或依處方',eme:'L'},
+lons:{food:'餐後 1 小時內服用',eme:'L',max:'每次上限 80 mg（以 trifluridine 計）'},
+gem:{dil:'NS 稀釋，濃度可至 ≥0.1 mg/mL',inf:'IV 30 分鐘（延長輸注會增加毒性）',stab:'稀釋後室溫 24 小時；勿冷藏（會結晶）（US PI）',ves:'N',eme:'L'},
+peme:{dil:'NS 100 mL 稀釋',inf:'IV 10 分鐘',stab:'稀釋後冷藏 24 小時（US PI）',ves:'N',eme:'L',ddi:'NSAIDs（CrCl 45–79 時避免於前後 2–5 天使用）',max:'CrCl <45 不建議'},
+mtx:{dil:'NS 或 D5W 稀釋；鞘內須用不含防腐劑劑型',inf:'依療程：IV push 至 24 小時連續輸注',ves:'N',eme:'L（≥250 mg/m² 為 M）',ddi:'PPI、NSAIDs、TMP-SMX、penicillin 延遲排除',max:'高劑量需 leucovorin 解救與 MTX 濃度監測'},
+mtxpo:{food:'不受食物影響',eme:'m',ddi:'TMP-SMX、NSAIDs',max:'抗腫瘤以外適應症多為每週一次，請確認給藥頻次'},
+pralat:{dil:'不需稀釋',inf:'IV push 3–5 分鐘',ves:'N',eme:'L',max:'需併用 folic acid 與 B12'},
+arac:{dil:'NS 或 D5W；鞘內須用不含防腐劑劑型',inf:'IV push、輸注或連續輸注（依療程）',ves:'N',eme:'L（≥1 g/m² 為 M）',max:'高劑量需類固醇眼藥預防結膜炎'},
+flu:{dil:'NS 或 D5W 100–125 mL',inf:'IV 30 分鐘',stab:'稀釋後室溫 8 小時（US PI）',ves:'N',eme:'m'},
+aza:{dil:'SC：每 100 mg 以 4 mL 注射用水配成懸浮液；IV：10 mL 注射用水溶解後以 NS 或 LR 50–100 mL 稀釋（不可用 D5W）',inf:'SC 或 IV 10–40 分鐘（IV 需於配製後 1 小時內完成）',stab:'SC 懸浮液室溫 1 小時、冷藏 8 小時（冷水配製可 22 小時）（US PI）',ves:'N',eme:'M'},
+azapo:{food:'空腹或隨餐皆可，整顆吞服',eme:'M',max:'不可與注射劑互換'},
+deci:{dil:'10 mL 注射用水溶解後以 NS、D5W 或 LR 稀釋至 0.1–1 mg/mL',inf:'IV 1 小時（5 天療程）或 3 小時（3 天療程）',stab:'若非立即使用，須以冷稀釋液配製並冷藏 ≤4 小時（US PI）',ves:'N',eme:'L'},
+mp:{food:'固定空腹或固定隨餐；避免牛奶',ddi:'Allopurinol／febuxostat（需減量至 25–33% 或避免）；warfarin',eme:'L'},
+hu:{food:'可隨餐',eme:'m'},
+cpm:{dil:'NS 溶解後以 NS 或 D5W 稀釋',inf:'IV 30–60 分鐘或依療程',stab:'稀釋後冷藏 24 小時（US PI）',ves:'N',eme:'M（≥1500 mg/m² 為 H；AC 合併為 H）',max:'高劑量需 mesna 與水化'},
+cpmpo:{food:'早上服用並充分飲水',eme:'M'},
+ifo:{dil:'注射用水溶解後以 NS 或 D5W 稀釋至 0.6–20 mg/mL',inf:'IV ≥30 分鐘或連續輸注',stab:'稀釋後冷藏 24 小時（US PI）',ves:'N',eme:'M',max:'必須併用 mesna；注意腦病變'},
+benda:{dil:'依廠牌溶解後以 NS 稀釋至 0.2–0.6 mg/mL（或依劑型）',inf:'IV 10–60 分鐘（依劑型與適應症）',stab:'稀釋後冷藏 24 小時、室溫 3 小時（依廠牌，US PI）',ves:'I（可能起泡）',eme:'M'},
+dtic:{dil:'注射用水溶解後以 NS 或 D5W 稀釋',inf:'IV 30–60 分鐘',stab:'避光；溶液變粉紅色表示分解',eq:'避光',ves:'I',eme:'H'},
+tmz:{food:'空腹（飯前 1 小時或睡前）整顆吞服',eme:'M（>75 mg/m²/day）',max:'併放射治療期間需 PJP 預防'},
+melp:{dil:'依廠牌溶解後以 NS 稀釋 ≤0.45 mg/mL',inf:'IV 15–20 分鐘',stab:'配製後室溫 1 小時內須完成給藥（不穩定）（US PI）',ves:'I',eme:'M（高劑量為 H）'},
+melppo:{food:'空腹服用',eme:'L'},
+bu:{dil:'NS 或 D5W 稀釋，濃度 ≥0.5 mg/mL（稀釋液體積為藥量 10 倍）',inf:'IV 2 小時（中心靜脈）',stab:'NS 稀釋後室溫 8 小時、冷藏 12 小時（含給藥時間）（US PI）',eq:'勿使用聚碳酸酯針筒或濾器',ves:'I',eme:'M',ddi:'需癲癇預防（phenytoin 或 levetiracetam）'},
+bcnu:{dil:'附帶溶劑（乙醇）溶解後加注射用水，再以 D5W 稀釋',inf:'IV ≥2 小時',stab:'稀釋後室溫 8 小時並避光（US PI）',eq:'玻璃瓶或 non-PVC 容器；避光',ves:'I（可能起泡）',eme:'H',max:'累積 >1400 mg/m² 肺毒性風險上升'},
+chl:{food:'空腹服用',eme:'m'},
+thio:{dil:'注射用水溶解後以 NS 稀釋',inf:'IV 3 小時（移植前處置）',stab:'稀釋後冷藏 24 小時（US PI）',eq:'線上 0.2 µm 濾器',ves:'N',eme:'M'},
+dox:{dil:'NS 或 D5W',inf:'IV push 3–10 分鐘（經順暢的點滴）或輸注',ves:'V',eme:'M（併 cyclophosphamide 為 H）',max:'累積上限 450–550 mg/m²'},
+pld:{dil:'僅 D5W 稀釋（≤90 mg 用 250 mL，>90 mg 用 500 mL）',inf:'首劑 1 mg/min，無反應後於 60 分鐘內完成',stab:'稀釋後冷藏 24 小時（US PI）',eq:'勿使用線上濾器',ves:'I',eme:'L',max:'不可與傳統 doxorubicin 互換'},
+epi:{dil:'NS 或 D5W',inf:'IV 3–20 分鐘（經順暢點滴）',ves:'V',eme:'M（併 cyclophosphamide 為 H）',max:'累積上限 900 mg/m²'},
+ida:{dil:'注射用水溶解（1 mg/mL）',inf:'IV 10–15 分鐘（經順暢點滴）',ves:'V',eme:'M',max:'累積上限約 150 mg/m²'},
+mitox:{dil:'NS 或 D5W 稀釋至 ≥50 mL',inf:'IV ≥3 分鐘至 30 分鐘',ves:'I（可能起泡）',eme:'L',max:'累積上限 140 mg/m²（MS 病人另計）'},
+bleo:{dil:'NS 溶解（不可用 D5W）',inf:'IV ≥10 分鐘、IM、SC 或胸膜腔內',ves:'N',eme:'m',max:'累積 >400 units 肺纖維化風險上升'},
+mmc:{dil:'注射用水溶解（0.5 mg/mL）',inf:'IV push 或膀胱灌注',ves:'V',eme:'L'},
+iri:{dil:'D5W（建議）或 NS 稀釋至 0.12–2.8 mg/mL',inf:'IV 30–90 分鐘',stab:'D5W 稀釋後冷藏 48 小時；室溫 4 小時（US PI）；勿冷凍',eq:'避光',ves:'I',eme:'M',ddi:'強效 CYP3A4 誘導劑／抑制劑、UGT1A1 抑制劑（atazanavir）'},
+nali:{dil:'D5W 或 NS 500 mL 稀釋',inf:'IV 90 分鐘',stab:'稀釋後室溫 4 小時或冷藏 24 小時（US PI）',eq:'勿使用線上濾器',ves:'I',eme:'M',max:'不可與傳統 irinotecan 互換'},
+topo:{dil:'4 mL 注射用水溶解後以 NS 或 D5W 稀釋',inf:'IV 30 分鐘',stab:'稀釋後室溫 24 小時（US PI）',ves:'N',eme:'L'},
+etop:{dil:'NS 或 D5W 稀釋至 0.2–0.4 mg/mL（>0.4 mg/mL 易沉澱）',inf:'IV 30–60 分鐘（快速輸注易低血壓）',stab:'0.2 mg/mL 室溫 96 小時、0.4 mg/mL 室溫 24 小時（US PI）',eq:'non-PVC 較佳；0.22 µm 濾器',ves:'I',eme:'L'},
+trab:{dil:'注射用水 20 mL 溶解後以 NS 500 mL 稀釋',inf:'IV 24 小時（中心靜脈）',stab:'自配製至輸注結束 30 小時內（US PI）',eq:'中心靜脈導管；0.2 µm 濾器',ves:'V',eme:'M',max:'給藥前 30 分鐘 dexamethasone 20 mg IV'},
+lurbi:{dil:'注射用水 8 mL 溶解（0.5 mg/mL）後以 NS 或 D5W ≥100 mL（周邊）或 ≥250 mL 稀釋',inf:'IV 60 分鐘',stab:'稀釋後室溫或冷藏 24 小時（US PI）',ves:'V',eme:'M',ddi:'避免強效／中效 CYP3A 抑制劑與誘導劑'},
+aspa:{dil:'依廠牌（E. coli 製劑）',inf:'IV 或 IM',ves:'N',eme:'m',max:'需監測過敏、胰臟炎、凝血、血糖'},
+ato:{dil:'NS 或 D5W 100–250 mL',inf:'IV 2 小時（血管舒縮反應可延長至 4 小時）',stab:'稀釋後室溫 24 小時、冷藏 48 小時（US PI）',ves:'N',eme:'M',ddi:'QT 延長藥物；維持 K ≥4、Mg ≥1.8'},
+atra:{food:'隨餐服用',eme:'L',ddi:'強效 CYP3A4 抑制劑／誘導劑；分化症候群'},
+/* EGFR／ALK 等口服 */
+gefi:{food:'空腹或隨餐皆可',ddi:'PPI／H2RA 降低吸收（若須併用，gefitinib 於 H2RA 前後 6 小時服用）；強效 CYP3A4 誘導劑'},
+erlo:{food:'空腹（飯前 1 小時或飯後 2 小時）',ddi:'PPI 避免併用；吸菸會降低濃度；CYP3A4'},
+afa:{food:'空腹（飯前 1 小時或飯後 3 小時）',ddi:'P-gp 抑制劑'},
+daco:{food:'空腹或隨餐皆可',ddi:'PPI 避免併用；CYP2D6 受質'},
+osi:{food:'空腹或隨餐皆可',ddi:'強效 CYP3A4 誘導劑避免（若無法避免，劑量增為 160 mg）；QT 延長藥物'},
+alec:{food:'隨餐服用',ddi:'交互作用少'},
+brig:{food:'空腹或隨餐皆可',ddi:'強效 CYP3A 抑制劑（需減量）、誘導劑避免',max:'起始 90 mg QD × 7 天後增為 180 mg QD'},
+ceri:{food:'隨餐服用（450 mg QD）',ddi:'強效 CYP3A 抑制劑；QT 延長藥物'},
+crizo:{food:'空腹或隨餐皆可',ddi:'強效 CYP3A 抑制劑／誘導劑；QT 延長藥物'},
+lorla:{food:'空腹或隨餐皆可',ddi:'強效 CYP3A 誘導劑禁用（嚴重肝毒性）',max:'監測血脂'},
+entre:{food:'空腹或隨餐皆可',ddi:'CYP3A 抑制劑／誘導劑'},
+repo:{food:'空腹或隨餐皆可',ddi:'CYP3A 抑制劑／誘導劑',max:'起始 160 mg QD × 14 天後增為 BID'},
+capma:{food:'空腹或隨餐皆可',ddi:'強效 CYP3A 誘導劑避免'},
+tepo:{food:'隨餐服用',ddi:'P-gp 受質（dabigatran 等）'},
+selp:{food:'膠囊空腹或隨餐皆可；併 PPI 時須隨餐',ddi:'PPI／H2RA；強效 CYP3A 抑制劑（需減量）',max:'<50 kg：120 mg BID；≥50 kg：160 mg BID'},
+/* HER2 */
+trasiv:{dil:'440 mg 以附帶稀釋液 20 mL 溶解（21 mg/mL），取所需量加入 NS 250 mL（不可用 D5W）',inf:'首劑 IV 90 分鐘，可耐受則後續 30 分鐘',stab:'稀釋後冷藏 24 小時（依廠牌，US PI）',ves:'N',eme:'m',max:'與 trastuzumab emtansine／deruxtecan 不可互換'},
+trassc:{dil:'不需稀釋',inf:'SC 600 mg 於大腿 2–5 分鐘',ves:'N',eme:'m',max:'固定劑量 600 mg，不依體重'},
+pertu:{dil:'NS 250 mL 稀釋',inf:'首劑 840 mg IV 60 分鐘，後續 420 mg IV 30–60 分鐘',stab:'稀釋後冷藏 24 小時（US PI）',ves:'N',eme:'m'},
+lapa:{food:'空腹（飯前 1 小時或飯後 1 小時），一天一次一次服用',ddi:'強效 CYP3A4 抑制劑／誘導劑；QT 延長藥物'},
+nera:{food:'隨餐服用',ddi:'PPI 避免；H2RA 需間隔 10 小時；止瀉預防（loperamide）'},
+tdm1:{dil:'100 mg 加注射用水 5 mL、160 mg 加 8 mL（20 mg/mL），再以 NS 250 mL 稀釋（不可用 D5W）',inf:'首劑 IV 90 分鐘，後續 30 分鐘',stab:'稀釋後冷藏 24 小時（US PI）',eq:'0.2 或 0.22 µm 線上濾器（PES）',ves:'I',eme:'L'},
+tdxd:{dil:'100 mg 加注射用水 5 mL（20 mg/mL），以 D5W 100 mL 稀釋（不可用 NaCl）',inf:'首劑 IV 90 分鐘，後續 30 分鐘',stab:'稀釋後冷藏 24 小時（US PI）',eq:'0.2 或 0.22 µm 濾器；避光',ves:'N',eme:'M',max:'ILD 監測'},
+datod:{dil:'100 mg 加注射用水 5 mL（20 mg/mL），以 NS 或 D5W 稀釋',inf:'首劑 IV 90 分鐘，後續 30 分鐘',eq:'0.2 或 0.22 µm 濾器；避光',ves:'N',eme:'M',max:'口腔炎預防（含類固醇漱口水）'},
+sg:{dil:'180 mg 加 NS 20 mL（10 mg/mL），以 NS 稀釋至 1.1–3.4 mg/mL',inf:'首劑 IV 3 小時，後續 1–2 小時',stab:'稀釋後冷藏 24 小時（US PI）',eq:'避光',ves:'N',eme:'M',max:'UGT1A1*28 純合子 中性球低下風險高'},
+ev:{dil:'30 mg 加注射用水 3 mL（10 mg/mL），以 NS、D5W 或 LR 稀釋至 0.3–4 mg/mL',inf:'IV 30 分鐘',stab:'稀釋後冷藏 16 小時（US PI）',ves:'I',eme:'L',max:'單次上限 125 mg（≥100 kg 以 100 kg 計）'},
+pola:{dil:'30 mg 加注射用水 1.8 mL（20 mg/mL），以 NS、0.45% NaCl 或 D5W 稀釋至 0.72–2.7 mg/mL',inf:'首劑 IV 90 分鐘，後續 30 分鐘',stab:'稀釋後冷藏 72 小時（NS）（US PI）',eq:'0.2 或 0.22 µm 濾器',ves:'N',eme:'L'},
+bv:{dil:'50 mg 加注射用水 10.5 mL（5 mg/mL），以 NS、D5W 或 LR 稀釋至 0.4–1.8 mg/mL',inf:'IV 30 分鐘',stab:'稀釋後冷藏 24 小時（US PI）',ves:'N',eme:'L',max:'≥100 kg 以 100 kg 計（1.8 mg/kg 上限 180 mg；1.2 mg/kg 上限 120 mg）',ddi:'禁止併用 bleomycin（肺毒性）'},
+ino:{dil:'1 mg 加注射用水 4 mL（0.25 mg/mL），以 NS 稀釋至總量 50 mL',inf:'IV 1 小時',stab:'配製後至給藥完成 8 小時內（冷藏）（US PI）',eq:'避光',ves:'N',eme:'L',max:'監測肝 VOD/SOS；HSCT 前後風險高'},
+mirv:{dil:'以 D5W 稀釋（不可用 NaCl）',inf:'IV 1 mg/min 首 30 分鐘，可耐受增至 3 mg/min',eq:'0.2 或 0.22 µm PES 濾器',ves:'N',eme:'L',max:'劑量依 AIBW 計算；需眼科預防（類固醇與散瞳眼藥）'},
+/* 抗血管新生 */
+bev:{dil:'NS 100 mL 稀釋至 1.4–16.5 mg/mL（不可用 D5W）',inf:'首劑 IV 90 分鐘，第二劑 60 分鐘，之後 30 分鐘',stab:'稀釋後冷藏 8 小時（依廠牌，US PI）',ves:'N',eme:'m',max:'手術前後至少 28 天停用'},
+ramu:{dil:'NS 稀釋至總量 250 mL',inf:'IV 60 分鐘',stab:'稀釋後冷藏 24 小時、室溫 4 小時（US PI）',eq:'0.22 µm 濾器',ves:'N',eme:'L',max:'給藥前 H1 拮抗劑'},
+sora:{food:'空腹或低中脂飲食（高脂餐降低吸收）',ddi:'強效 CYP3A4 誘導劑'},
+lenva:{food:'空腹或隨餐皆可，每天固定時間',ddi:'交互作用少；監測血壓、蛋白尿'},
+rego:{food:'低脂早餐後服用',ddi:'強效 CYP3A4 抑制劑／誘導劑避免'},
+cabo:{food:'空腹（飯前 1 小時或飯後 2 小時）',ddi:'強效 CYP3A4 抑制劑（減量）／誘導劑（增量）',max:'Cabometyx 錠與 Cometriq 膠囊不可互換'},
+axi:{food:'空腹或隨餐皆可，間隔約 12 小時',ddi:'強效 CYP3A4 抑制劑（劑量減半）'},
+pazo:{food:'空腹（飯前 1 小時或飯後 2 小時）',ddi:'強效 CYP3A4 抑制劑；PPI 避免；simvastatin（ALT 上升）'},
+suni:{food:'空腹或隨餐皆可',ddi:'強效 CYP3A4 抑制劑（減量）／誘導劑（增量）'},
+fruq:{food:'空腹或隨餐皆可',ddi:'強效 CYP3A 誘導劑避免'},
+ripre:{food:'空腹或隨餐皆可',ddi:'強效 CYP3A 抑制劑／誘導劑'},
+/* EGFR 單株抗體 */
+cetux:{dil:'不需稀釋（可用 NS 稀釋），置於無菌空袋或針筒',inf:'首劑 400 mg/m² IV 120 分鐘，後續 250 mg/m² IV 60 分鐘（速率 ≤10 mg/min）',stab:'輸注容器中冷藏 12 小時、室溫 8 小時（US PI）',eq:'0.22 µm 低蛋白結合濾器',ves:'N',eme:'L',max:'前置 H1 拮抗劑；結束後觀察 1 小時'},
+pani:{dil:'NS 稀釋至總量 100 mL（≤1000 mg）或 150 mL（>1000 mg），濃度 ≤10 mg/mL',inf:'IV 60 分鐘（>1000 mg 為 90 分鐘）',stab:'稀釋後冷藏 24 小時、室溫 6 小時（US PI）',eq:'0.2 或 0.22 µm 低蛋白結合濾器',ves:'N',eme:'L'},
+amiv:{dil:'以 NS 或 D5W 稀釋至總量 250 mL',inf:'第 1 週分 D1–D2 輸注；初始速率慢，依仿單逐步加速',stab:'稀釋後冷藏 24 小時（US PI）',eq:'0.2 或 0.22 µm PES 濾器；周邊靜脈',ves:'N',eme:'L',max:'<80 kg 1050 mg；≥80 kg 1400 mg'},
+/* CDK／PI3K／mTOR */
+palbo:{food:'膠囊需隨餐；錠劑空腹或隨餐皆可',ddi:'強效 CYP3A 抑制劑（減為 75 mg）'},
+ribo:{food:'空腹或隨餐皆可',ddi:'強效 CYP3A 抑制劑；QT 延長藥物（監測 ECG）'},
+abema:{food:'空腹或隨餐皆可',ddi:'強效 CYP3A 抑制劑（減量）；止瀉準備'},
+alpe:{food:'隨餐服用',ddi:'強效 CYP3A4 誘導劑；BCRP 抑制劑',max:'監測血糖'},
+capi:{food:'空腹或隨餐皆可（服 4 天停 3 天）',ddi:'強效 CYP3A 抑制劑（減為 320 mg）',max:'監測血糖'},
+evero:{food:'每天固定方式（固定空腹或固定隨餐）',ddi:'強效 CYP3A4 抑制劑避免；P-gp',max:'口腔炎預防（dexamethasone 漱口水）'},
+/* PARP */
+olap:{food:'空腹或隨餐皆可',ddi:'強效／中效 CYP3A 抑制劑（減量）',max:'錠劑與膠囊不可互換'},
+nira:{food:'空腹或隨餐皆可，睡前服可減少噁心',ddi:'交互作用少；監測血壓'},
+tala:{food:'空腹或隨餐皆可',ddi:'P-gp 抑制劑（減量）'},
+/* BRAF／MEK／FGFR */
+dabra:{food:'空腹（飯前 1 小時或飯後 2 小時）',ddi:'強效 CYP3A4／2C8 抑制劑；荷爾蒙避孕失效'},
+trame:{food:'空腹（飯前 1 小時或飯後 2 小時）',ddi:'交互作用少'},
+enco:{food:'空腹或隨餐皆可',ddi:'強效／中效 CYP3A4 抑制劑（減量）'},
+erda:{food:'空腹或隨餐皆可',ddi:'CYP2C9／3A4 抑制劑；監測血磷（依血磷調升至 9 mg）'},
+/* 血液腫瘤標靶 */
+ima:{food:'隨餐並配一大杯水',ddi:'CYP3A4 抑制劑／誘導劑；acetaminophen 大量'},
+dasa:{food:'空腹或隨餐皆可',ddi:'PPI／H2RA 避免；制酸劑需間隔 2 小時；CYP3A4'},
+nilo:{food:'空腹（服藥前 2 小時、服藥後 1 小時禁食）',ddi:'強效 CYP3A4 抑制劑；QT 延長藥物；PPI'},
+pona:{food:'空腹或隨餐皆可',ddi:'強效 CYP3A 抑制劑（減量）'},
+asci:{food:'空腹（飯前 1 小時或飯後 2 小時）',ddi:'強效 CYP3A4 抑制劑；CYP2C9 受質'},
+ibru:{food:'空腹或隨餐皆可，配水吞服',ddi:'CYP3A 抑制劑（依強度減量或避免）；抗凝血／抗血小板（出血）'},
+acala:{food:'空腹或隨餐皆可',ddi:'錠劑可併 PPI；強效 CYP3A 抑制劑避免'},
+zanu:{food:'空腹或隨餐皆可',ddi:'CYP3A 抑制劑（減量）'},
+tira:{food:'空腹服用（飯前 1 小時或飯後 2 小時）',ddi:'CYP3A 抑制劑／誘導劑'},
+vene:{food:'隨餐並配水，每天固定時間',ddi:'強效 CYP3A 抑制劑（爬升期禁用於 CLL）；P-gp',max:'需 TLS 預防與劑量爬升'},
+gilt:{food:'空腹或隨餐皆可',ddi:'強效 CYP3A 誘導劑避免、抑制劑注意'},
+quiz:{food:'空腹或隨餐皆可',ddi:'強效 CYP3A 抑制劑（減量）；QT 延長藥物',max:'QTcF >500 ms 停用'},
+ruxo:{food:'空腹或隨餐皆可',ddi:'強效 CYP3A4 抑制劑（減量）；fluconazole >200 mg'},
+mome:{food:'空腹或隨餐皆可',ddi:'OATP1B1/1B3 抑制劑；BCRP 受質（rosuvastatin）'},
+bort:{dil:'3.5 mg：SC 加 NS 1.4 mL（2.5 mg/mL）；IV 加 NS 3.5 mL（1 mg/mL）',inf:'SC 或 IV push 3–5 秒',stab:'配製後室溫 8 小時（US PI）',eq:'⚠ 不可鞘內注射；SC 與 IV 濃度不同',ves:'N',eme:'L'},
+carf:{dil:'30 mg 加注射用水 15 mL（2 mg/mL），以 D5W 50–100 mL 稀釋',inf:'IV 10 分鐘（20/27 mg/m²）或 30 分鐘（56/70 mg/m²）',stab:'稀釋後冷藏 24 小時、室溫 4 小時（US PI）',ves:'N',eme:'L',max:'BSA 上限 2.2 m²；首療程需水化'},
+ixa:{food:'空腹（飯前 1 小時或飯後 2 小時），每週一次',ddi:'強效 CYP3A 誘導劑避免'},
+/* 其他單株抗體 */
+rtx:{dil:'NS 或 D5W 稀釋至 1–4 mg/mL',inf:'首劑 50 mg/h，每 30 分鐘增 50 mg/h，最快 400 mg/h；後續 100 mg/h 起',stab:'稀釋後冷藏 24 小時（依廠牌，US PI）',ves:'N',eme:'m',max:'前置 acetaminophen、H1；HBV 篩檢'},
+rtxsc:{dil:'不需稀釋',inf:'SC 1400 mg 於腹部約 5 分鐘',ves:'N',eme:'m',max:'第 1 劑須先以 IV 給予'},
+obinu:{dil:'NS 稀釋至 0.4–4 mg/mL（不可用 D5W）',inf:'C1D1 100 mg 4 小時；之後依仿單速率',stab:'稀釋後冷藏 24 小時（US PI）',ves:'N',eme:'m'},
+dara:{dil:'NS 稀釋（首劑 1000 mL，第二劑 500 mL，之後 500 mL）',inf:'首劑 50 mL/h 起，依仿單逐步加速',stab:'稀釋後冷藏 24 小時＋室溫 15 小時（US PI）',eq:'0.2 或 0.22 µm 低蛋白結合濾器',ves:'N',eme:'m',max:'前置用藥；干擾交叉配血（輸血前通知血庫）'},
+darasc:{dil:'不需稀釋',inf:'SC 1800 mg 於腹部 3–5 分鐘',ves:'N',eme:'m',max:'固定劑量 1800 mg'},
+elotu:{dil:'依仿單溶解後以 NS 或 D5W 稀釋',inf:'依仿單分階段速率',eq:'0.2–1.2 µm 濾器',ves:'N',eme:'m'},
+tafa:{dil:'200 mg 加注射用水 5 mL（40 mg/mL），以 NS 250 mL 稀釋',inf:'首劑 70 mL/h 起，後續可較快',stab:'稀釋後冷藏 36 小時（US PI）',ves:'N',eme:'m'},
+zolbe:{dil:'依仿單溶解後以 NS 稀釋至 2 mg/mL',inf:'IV ≥2 小時（噁心嘔吐時減速）',eq:'0.2 或 0.22 µm 濾器',ves:'N',eme:'H（常見噁心嘔吐）'},
+dinu:{dil:'NS 稀釋（含 1% 人類白蛋白）',inf:'連續輸注 10 天或每天 8 小時 × 5 天',ves:'N',eme:'L',max:'疼痛控制（gabapentin、opioid）'},
+/* 免疫療法 */
+pembro:{dil:'NS 或 D5W 稀釋至 1–10 mg/mL',inf:'IV 30 分鐘',stab:'稀釋後冷藏 96 小時（含室溫 6 小時）（US PI）',eq:'0.2–5 µm 低蛋白結合濾器',ves:'N',eme:'m',max:'固定 200 mg q3w 或 400 mg q6w'},
+nivo:{dil:'NS 或 D5W 稀釋至 1–10 mg/mL（或不稀釋）',inf:'IV 30 分鐘',stab:'稀釋後冷藏 24 小時（含室溫 8 小時）（US PI）',eq:'0.2–1.2 µm 低蛋白結合濾器',ves:'N',eme:'m',max:'固定 240 mg q2w 或 480 mg q4w'},
+tisle:{dil:'NS 稀釋至 1.6–8 mg/mL',inf:'首劑 IV 60 分鐘，後續 30 分鐘',eq:'0.2 或 0.22 µm 濾器',ves:'N',eme:'m',max:'固定 200 mg q3w'},
+atezo:{dil:'NS 250 mL 稀釋',inf:'首劑 IV 60 分鐘，後續 30 分鐘',stab:'稀釋後冷藏 24 小時、室溫 6 小時（US PI）',ves:'N',eme:'m',max:'固定 840 mg q2w／1200 mg q3w／1680 mg q4w'},
+durva:{dil:'NS 或 D5W 稀釋至 1–15 mg/mL',inf:'IV 60 分鐘',stab:'稀釋後冷藏 24 小時、室溫 4 小時（US PI）',eq:'0.2 或 0.22 µm 低蛋白結合濾器',ves:'N',eme:'m',max:'≥30 kg 固定 1500 mg q4w'},
+avel:{dil:'NS 或 0.45% NaCl 250 mL',inf:'IV 60 分鐘',eq:'0.2 µm 低蛋白結合濾器',ves:'N',eme:'m',max:'前 4 劑需前置 H1 + acetaminophen'},
+ipi:{dil:'NS 或 D5W 稀釋至 1–2 mg/mL（或不稀釋）',inf:'IV 30 分鐘（90 分鐘依適應症）',stab:'稀釋後冷藏或室溫 24 小時（US PI）',eq:'低蛋白結合線上濾器',ves:'N',eme:'m'},
+treme:{dil:'NS 或 D5W 稀釋至 0.1–10 mg/mL',inf:'IV 60 分鐘',eq:'0.2 或 0.22 µm 濾器',ves:'N',eme:'m',max:'HCC：300 mg 單次（STRIDE）'},
+blina:{dil:'依仿單：NS 250 mL 先加 IV Solution Stabilizer，再加藥',inf:'連續輸注 24 小時至 7 天（依袋）',stab:'依仿單（含防腐劑袋可 7 天）',eq:'0.2 µm 線上濾器；專用管路、勿沖管',ves:'N',eme:'L',max:'<45 kg 依 BSA；CRS／神經毒性監測'},
+epco:{dil:'依劑量：初始 step-up 劑量需以 NS 稀釋',inf:'SC',ves:'N',eme:'L',max:'Step-up：0.16 → 0.8 → 48 mg；CRS 監測'},
+glofi:{dil:'NS 稀釋（不可用 D5W）',inf:'IV（首劑 4 小時，可耐受縮短為 2 小時）',ves:'N',eme:'L',max:'給藥前 7 天 obinutuzumab 1000 mg；step-up 2.5 → 10 → 30 mg'},
+elra:{dil:'不需稀釋',inf:'SC',ves:'N',eme:'L',max:'Step-up：12 → 32 → 76 mg；CRS 監測'},
+tarla:{dil:'依仿單以 NS 加 IV Solution Stabilizer 配製',inf:'IV 1 小時',ves:'N',eme:'L',max:'Step-up：1 mg → 10 mg；首兩劑需住院觀察 CRS'},
+lena:{food:'空腹或隨餐皆可，整顆吞服',ddi:'Digoxin；VTE 預防',max:'RevAssist／妊娠預防計畫'},
+poma:{food:'空腹或隨餐皆可',ddi:'強效 CYP1A2 抑制劑（fluvoxamine）'},
+thal:{food:'睡前服用',ddi:'鎮靜藥物加成；VTE 預防'},
+ifn:{dil:'不需稀釋',inf:'SC',ves:'N',eme:'L'},
+bcg:{dil:'依廠牌以 NS 稀釋',inf:'膀胱灌注保留 2 小時',eq:'生物安全處置；不可 IV',ves:'—',eme:'m',max:'灌注前後避免 fluoroquinolone 等抗生素'},
+/* 荷爾蒙 */
+tam:{food:'空腹或隨餐皆可',ddi:'強效 CYP2D6 抑制劑（paroxetine、fluoxetine、bupropion）'},
+ana:{food:'空腹或隨餐皆可'},
+letro:{food:'空腹或隨餐皆可'},
+exem:{food:'飯後服用'},
+fulv:{dil:'預充針',inf:'IM 臀部各 250 mg（共 500 mg），每側 1–2 分鐘',ves:'N',eme:'m'},
+leup:{dil:'依劑型配製',inf:'SC（Eligard）或 SC／IM（Leuplin）',ves:'N',eme:'m',max:'劑型與間隔（1M／3M／6M）不可混用'},
+gose:{dil:'預充植入劑',inf:'SC 腹壁',ves:'N',eme:'m'},
+tript:{dil:'依劑型配製',inf:'IM',ves:'N',eme:'m',max:'0.1 mg 劑型為生殖醫學用'},
+dega:{dil:'依仿單以附帶注射用水溶解',inf:'SC 腹部（起始 240 mg 分兩針）',ves:'N',eme:'m'},
+bica:{food:'空腹或隨餐皆可',ddi:'Warfarin'},
+cypro:{food:'飯後服用',ddi:'監測肝功能'},
+abi:{food:'空腹（飯前 1 小時或飯後 2 小時）',ddi:'強效 CYP3A4 誘導劑；CYP2D6 受質',max:'併 prednisolone 5 mg BID（或依適應症）'},
+enza:{food:'空腹或隨餐皆可',ddi:'強效 CYP2C8 抑制劑（減量）；誘導 CYP3A4／2C9／2C19'},
+apalu:{food:'空腹或隨餐皆可',ddi:'誘導 CYP3A4／2C19／2C9'},
+daro:{food:'隨餐服用',ddi:'BCRP 受質（rosuvastatin）；強效誘導劑避免'},
+mege:{food:'空腹或隨餐皆可'},
+mpa:{food:'隨餐服用'},
+octr:{dil:'以附帶稀釋液配製',inf:'IM 臀部（深部）',ves:'N',eme:'m'},
+lanr:{dil:'預充針',inf:'深部 SC',ves:'N',eme:'m'},
+/* 支持性 */
+lv:{dil:'NS 或 D5W',inf:'IV 輸注（含鈣，速率 ≤160 mg/min）',ves:'N',eme:'m',max:'不可鞘內注射'},
+lvpo:{food:'空腹或隨餐皆可'},
+mesna:{dil:'NS 或 D5W',inf:'IV 或口服',ves:'N',eme:'m'},
+rasb:{dil:'附帶溶劑溶解後以 NS 稀釋至 50 mL',inf:'IV 30 分鐘',eq:'勿使用濾器；採血管需冰浴',ves:'N',eme:'m'},
+filg:{inf:'SC 或 IV',ves:'N',eme:'m'},
+pegf:{inf:'SC',ves:'N',eme:'m'},
+zole:{dil:'NS 或 D5W 100 mL',inf:'IV ≥15 分鐘',ves:'N',eme:'m'},
+xgeva:{inf:'SC',ves:'N',eme:'m'},
+pami:{dil:'NS 或 D5W 250–500 mL',inf:'IV 2–4 小時',ves:'I',eme:'m'},
+pler:{inf:'SC，預計採集前約 11 小時',ves:'N',eme:'m'},
+fosap:{dil:'NS 5 mL 溶解後以 NS 稀釋至總量 150 mL',inf:'IV 20–30 分鐘',ves:'I',eme:'—'},
+aprep:{food:'空腹或隨餐皆可'},
+akyn:{food:'空腹或隨餐皆可'},
+palo:{inf:'IV push 30 秒',ves:'N',eme:'—'},
+grani:{inf:'IV push 30 秒或輸注 5 分鐘',ves:'N',eme:'—'},
+olan:{food:'空腹或隨餐皆可'},
+dact:{dil:'注射用水 1.1 mL 溶解（0.5 mg/mL，不可用含防腐劑稀釋液），可再以 NS 或 D5W 稀釋',inf:'IV push 或 IV 10–15 分鐘',eq:'⚠ 避免接觸皮膚；勿用纖維素酯濾器',ves:'V',eme:'M'},
+phesgo:{dil:'不需稀釋',inf:'SC 大腿（負荷 8 分鐘、維持 5 分鐘）',ves:'N',eme:'m',max:'不可 IV；與 IV pertuzumab/trastuzumab 劑量不可互換'},
+mido:{food:'隨餐服用',ddi:'強效 CYP3A 抑制劑（監測毒性）、誘導劑避免',eme:'M'},
+soto:{food:'空腹或隨餐皆可',ddi:'PPI／H2RA 避免；強效 CYP3A4 誘導劑避免'},
+tuci:{food:'飯後 30 分鐘服用',ddi:'CYP3A4 抑制劑／誘導劑'},
+fedra:{food:'空腹或隨餐皆可（高脂餐可減少噁心）',ddi:'強效 CYP3A4 抑制劑（減為 200 mg）；誘導劑避免',eme:'M'},
+lu177:{inf:'IV（核醫科）',ves:'—',eme:'L'},
+ra223:{inf:'IV 緩慢推注 1 分鐘（核醫科）',ves:'—',eme:'L'},
+kymr:{inf:'IV，解凍後 30 分鐘內輸注',eq:'勿使用白血球過濾器',ves:'N',eme:'L'}
+};
+
+const EDU_URL='https://docleave.femh.org.tw/DrugAreaInformation_External';
+/* ---------- 常用處方 ---------- */
+const PRESETS=[
+ {n:'TC（Paclitaxel + Carboplatin）',it:[['pacli',175],['carbo',5]]},
+ {n:'mFOLFOX6',it:[['oxali',85],['lv',400],['fu',400],['fuci',2400]]},
+ {n:'FOLFIRI',it:[['iri',180],['lv',400],['fu',400],['fuci',2400]]},
+ {n:'GC（Gemcitabine + Cisplatin）',it:[['gem',1000],['cis',75]]},
+ {n:'Pemetrexed + Carboplatin',it:[['peme',500],['carbo',5]]},
+ {n:'AC',it:[['dox',60],['cpm',600]]},
+ {n:'R-CHOP',it:[['rtx',375],['cpm',750],['dox',50],['vcr',1.4]]},
+ {n:'ABVD',it:[['dox',25],['bleo',10],['vbl',6],['dtic',375]]},
+ {n:'EP（Etoposide + Cisplatin）',it:[['etop',100],['cis',75]]},
+ {n:'XELOX',it:[['oxali',130],['cape',1000]]}
+];
+
+/* ---------- 狀態 ---------- */
+const st={sex:'F',renalSel:'cg_auto',cat:'all',sub:'all',form:'all',cancer:'all',q:'',d:{}};
+DRUGS.forEach(d=>{st.d[d.id]={dose:d.d,man:100,rx:'',cum:'',sel:false,open:false};});
+['pacli','carbo'].forEach((id,i)=>{st.d[id].sel=true;});
+st.d.carbo.open=true;
+st.d.carbo.rx='480';
+
+/* ---------- 計算 ---------- */
+function num(id){const v=parseFloat($(id).value);return isFinite(v)?v:NaN;}
+function patient(){
+  const age=num('age'),ht=num('ht'),wt=num('wt'),sex=st.sex;let scr=num('scr');const floor=num('scrfloor');
+  const scrUsed=isFinite(floor)&&scr<floor?floor:scr;
+  const inch=(ht-152.4);
+  const ibw=(sex==='M'?50:45.5)+0.91*inch;
+  const adj=ibw+0.4*(wt-ibw);
+  const bsaM=Math.sqrt(ht*wt/3600),bsaD=0.007184*Math.pow(ht,0.725)*Math.pow(wt,0.425);
+  const bsaRaw=$('bsaf').value==='dub'?bsaD:bsaM;
+  const cap=parseFloat($('bsacap').value)||0;
+  const bsa=cap&&bsaRaw>cap?cap:bsaRaw;
+  const bmi=wt/Math.pow(ht/100,2);
+  const pIBW=wt/ibw*100;
+  const cg=w=>(140-age)*w/(72*scrUsed)*(sex==='F'?0.85:1);
+  // CG 建議體重：TBW<IBW 用 TBW；TBW >120% IBW 用 AdjBW；其他用 IBW
+  const autoW=wt<ibw?'tbw':pIBW>120?'adj':'ibw';
+  const wmap={tbw:wt,ibw:ibw,adj:adj};
+  const k=sex==='F'?0.7:0.9,a=sex==='F'?-0.241:-0.302;
+  const egfr=142*Math.pow(Math.min(scrUsed/k,1),a)*Math.pow(Math.max(scrUsed/k,1),-1.2)*Math.pow(0.9938,age)*(sex==='F'?1.012:1);
+  const egfrAbs=egfr*bsaRaw/1.73;
+  const renal={
+    cg_auto:{k:'CrCl · CG（建議體重）',v:cg(wmap[autoW]),u:'mL/min',s:'以 '+({tbw:'TBW',ibw:'IBW',adj:'AdjBW'})[autoW]+' 計算'},
+    cg_tbw:{k:'CrCl · CG（TBW）',v:cg(wt),u:'mL/min',s:'實際體重'},
+    cg_ibw:{k:'CrCl · CG（IBW）',v:cg(ibw),u:'mL/min',s:'理想體重'},
+    cg_adj:{k:'CrCl · CG（AdjBW）',v:cg(adj),u:'mL/min',s:'校正體重'},
+    epi_abs:{k:'eGFR · CKD-EPI 去標準化',v:egfrAbs,u:'mL/min',s:'= eGFR × BSA / 1.73'},
+    epi:{k:'eGFR · CKD-EPI 2021',v:egfr,u:'mL/min/1.73m²',s:'CKD 分期用，不建議直接帶入 Calvert'}
+  };
+  const bili=num('bili'),buln=num('biliuln')||1.2,ast=num('ast'),alt=num('alt'),tuln=num('tuln')||40;
+  const kgw=$('kgw').value;
+  // AIBW（mirvetuximab）：IBW + 0.4×(TBW−IBW)
+  return {age,ht,wt,sex,scr,scrUsed,ibw,adj,bsa,bsaRaw,bsaM,bsaD,cap,bmi,pIBW,renal,autoW,
+    crcl:renal[st.renalSel].v, renalLabel:renal[st.renalSel].k,
+    bili,bx:bili/buln,ast,alt,astx:Math.max(ast/tuln,alt/tuln),child:$('child').value,anc:num('anc'),plt:num('plt'),
+    rrt:$('rrt').value,ugt:$('ugt').value,dpyd:$('dpyd').value,aki:$('aki').checked,apply:$('apply').checked,
+    kgWeight:kgw==='ibw'?ibw:kgw==='adj'?adj:wt,kgLabel:kgw.toUpperCase().replace('ADJ','AdjBW'),
+    tol:parseFloat($('tol').value)};
+}
+
+function rules(d,P,dose){
+  const c=Object.assign({},P,{dose});
+  const out=[];
+  if(P.rrt!=='none'&&(d.ren||d.id==='carbo')){
+    out.push(R(null,'透析','病人接受'+({hd:'間歇性血液透析',pd:'腹膜透析',crrt:'CRRT'})[P.rrt]+'：腎功能公式不適用，請依透析專屬建議（給藥時機、是否可透析移除）','bad'));
+  }
+  if(d.ren&&P.rrt==='none'){const r=d.ren(c);if(r)out.push(Object.assign({k:'ren'},r));}
+  else if(d.ren&&P.rrt!=='none'&&d.id==='lena'){const r=d.ren(c);if(r)out.push(Object.assign({k:'ren'},r));}
+  if(d.hep){const r=d.hep(c);if(r)out.push(Object.assign({k:'hep'},r));}
+  if(d.gen){const r=d.gen(c);if(r)out.push(Object.assign({k:'gen'},r));}
+  if(P.aki&&(d.ren||d.id==='carbo'))out.push(R(null,'AKI','Scr 不穩定：估算腎功能不可靠，建議延後或依臨床判斷','warn'));
+  return out;
+}
+
+function calc(d,P){
+  const s=st.d[d.id];const dose=parseFloat(s.dose);
+  const rs=rules(d,P,dose);
+  let factor=1;
+  if(P.apply)rs.forEach(r=>{if(r.pct!=null)factor=Math.min(factor,r.pct);});
+  const man=(parseFloat(s.man)||100)/100;
+  let base=null,basis='';
+  const u=d.u;
+  if(u==='AUC'){
+    const g=P.rrt==='hd'?0:Math.min(P.crcl,125);
+    base=dose*(g+25);basis='AUC '+dose+' × ('+fmt(g,1)+(P.crcl>125&&P.rrt!=='hd'?'［上限 125］':'')+' + 25)';
+  }else if(/\/m²/.test(u)||u==='mg/m²/day'||u==='IU/m²'||u==='U/m²'){
+    let b=P.bsa; if(d.id==='carf'&&b>2.2)b=2.2;
+    base=dose*b;basis=dose+' '+u+' × BSA '+fmt(b,2)+' m²';
+  }else if(/\/kg/.test(u)){
+    let w=P.kgWeight,lab=P.kgLabel;
+    if(d.aibw){w=P.adj;lab='AIBW';}
+    if(d.id==='bu'){w=P.wt>P.ibw*1.2?P.adj:Math.min(P.wt,P.ibw);lab='IBW/AdjBW';}
+    base=dose*w;basis=dose+' '+u.replace(' AIBW','')+' × '+fmt(w,1)+' kg（'+lab+'）';
+  }else if(u==='BSA 分級'){
+    base=P.bsa<1.25?40:P.bsa<1.5?50:60;basis='BSA '+fmt(P.bsa,2)+' m² → '+base+' mg/次';
+  }else{base=dose;basis='固定劑量';}
+  let final=base*factor*man;
+  let capped=false;
+  if(d.max&&final>d.max){final=d.max;capped=true;}
+  if(d.id==='bv'&&parseFloat(s.dose)<=1.2&&final>120){final=120;capped=true;}
+  return {rs,factor,man,base,final,basis,capped,avoid:P.apply&&rs.some(r=>r.pct===0)};
+}
+
+function combos(strs,target,mode){ // strs: [mg,...]；mode 'ceil' 最少浪費且 >= target，'near' 最接近
+  const s=strs.slice().sort((a,b)=>b-a);
+  let best=null;
+  const lim=s.map(x=>Math.ceil(target/x)+1);
+  function rec(i,cnt,tot){
+    if(i===s.length){
+      const n=cnt.reduce((a,b)=>a+b,0);if(n===0)return;
+      if(mode==='ceil'&&tot<target-1e-9)return;
+      const score=mode==='ceil'?[tot,n]:[Math.abs(tot-target),n];
+      if(!best||score[0]<best.score[0]-1e-9||(Math.abs(score[0]-best.score[0])<1e-9&&score[1]<best.score[1]))best={cnt:cnt.slice(),tot,score};
+      return;
+    }
+    for(let k=0;k<=Math.min(lim[i],60);k++){cnt[i]=k;rec(i+1,cnt,tot+k*s[i]);}
+    cnt[i]=0;
+  }
+  rec(0,new Array(s.length).fill(0),0);
+  if(!best)return null;
+  return {tot:best.tot,parts:s.map((x,i)=>[x,best.cnt[i]]).filter(p=>p[1]>0)};
+}
+
+function planFor(d,final,P){
+  if(!(final>0))return null;
+  const strs=[...new Set(d.st.map(x=>x[0]))];
+  const su=d.su||'mg';
+  if(d.f==='po'){
+    const c=combos(strs,final,'near');if(!c)return null;
+    const dev=(c.tot-final)/final;
+    return {type:'po',text:c.parts.map(p=>p[1]+' × '+fmt(p[0])+' '+su).join(' + ')+' = '+fmt(c.tot)+' '+su,tot:c.tot,dev};
+  }
+  const c=combos(strs,final,'ceil');if(!c)return null;
+  const waste=c.tot-final;
+  let round=null;
+  if(P.tol>0){
+    const minS=Math.min(...strs);
+    const lo=Math.floor(final/minS+1e-9)*minS,hi=Math.ceil(final/minS-1e-9)*minS;
+    [lo,hi].forEach(v=>{if(v>0&&Math.abs(v-final)>1e-9&&Math.abs(v-final)/final<=P.tol){if(!round||Math.abs(v-final)<Math.abs(round-final))round=v;}});
+  }
+  return {type:'inj',text:c.parts.map(p=>p[1]+' × '+fmt(p[0])+' '+su).join(' + '),tot:c.tot,waste,round};
+}
+
+/* ---------- 繪製：指數與腎功能 ---------- */
+function renderTop(P){
+  const c=[
+    ['BSA',fmt(P.bsa,2),'m²',($('bsaf').value==='dub'?'DuBois':'Mosteller')+(P.cap&&P.bsaRaw>P.cap?'（已設上限，原 '+fmt(P.bsaRaw,2)+'）':'')+(' · 另一公式 '+fmt($('bsaf').value==='dub'?P.bsaM:P.bsaD,2))],
+    ['BMI',fmt(P.bmi,1),'kg/m²',P.bmi>=30?'肥胖':P.bmi>=27?'過重':P.bmi<18.5?'過輕':'正常範圍'],
+    ['IBW 理想體重',fmt(P.ibw,1),'kg','Devine'],
+    ['AdjBW 校正體重',fmt(P.adj,1),'kg','IBW + 0.4 × (TBW − IBW)'],
+    ['TBW / IBW',fmt(P.pIBW,0),'%',P.pIBW>120?'> 120%：CG 建議用 AdjBW':P.pIBW<100?'TBW < IBW：CG 用 TBW':'CG 建議用 IBW'],
+    ['Scr 採用值',fmt(P.scrUsed,2),'mg/dL',P.scrUsed!==P.scr?'已套用最低值（原 '+fmt(P.scr,2)+'）':'實測值']
+  ];
+  $('idxCards').innerHTML=c.map(x=>`<div class="idx"><div class="k">${x[0]}</div><div class="v">${x[1]}<small>${x[2]}</small></div><div class="s">${x[3]}</div></div>`).join('');
+  $('bwnote').textContent='身高 '+fmt(P.ht,1)+' cm · 體重 '+fmt(P.wt,1)+' kg · '+(P.sex==='M'?'男':'女')+' '+P.age+' 歲';
+  $('renalCards').innerHTML=Object.entries(P.renal).map(([k,r])=>`<button type="button" class="rbtn" data-r="${k}" aria-pressed="${st.renalSel===k}"><span class="k">${r.k}</span><span class="v">${fmt(r.v,1)} <small>${r.u}</small></span><span class="s">${r.s}</span></button>`).join('');
+  // alerts
+  const A=[];
+  const add=(l,t)=>A.push(`<div class="al ${l}">${t}</div>`);
+  if(P.anc<1500)add('bad','ANC <b>'+fmt(P.anc,0)+'</b> /µL（< 1500）'); else add('ok','ANC <b>'+fmt(P.anc,0)+'</b> /µL');
+  if(P.plt<100)add('bad','PLT <b>'+fmt(P.plt,0)+'</b> k（< 100k）'); else add('ok','PLT <b>'+fmt(P.plt,0)+'</b> k');
+  const cr=P.crcl;
+  if(P.rrt!=='none')add('bad','透析中：腎功能公式不適用');
+  else if(cr<30)add('bad',P.renalLabel.split('（')[0]+' <b>'+fmt(cr,1)+'</b>（< 30）');
+  else if(cr<60)add('warn',P.renalLabel.split('（')[0]+' <b>'+fmt(cr,1)+'</b>（30–59）');
+  else add('ok','腎功能 <b>'+fmt(cr,1)+'</b> mL/min');
+  if(P.bx>1)add(P.bx>3?'bad':'warn','Bilirubin <b>'+fmt(P.bili,1)+'</b>（'+fmt(P.bx,1)+'× ULN）'); else add('ok','Bilirubin <b>'+fmt(P.bili,1)+'</b> mg/dL');
+  if(P.astx>2.5)add(P.astx>5?'bad':'warn','AST/ALT 最高 <b>'+fmt(P.astx,1)+'</b>× ULN'); else add('ok','AST/ALT ≤ 2.5× ULN');
+  if(P.aki)add('warn','Scr 不穩定／AKI');
+  if(P.age>=70)add('info','≥ 70 歲：建議老年腫瘤評估 (G8/CARG)');
+  if(P.bmi>=30)add('info','BMI ≥ 30：ASCO 建議以實際體重計算全劑量');
+  if(P.ugt==='hom')add('warn','UGT1A1 純合子');
+  if(P.dpyd==='im'||P.dpyd==='pm')add('bad','DPYD '+(P.dpyd==='pm'?'不良':'中間')+'代謝');
+  $('alerts').innerHTML=A.join('');
+}
+
+/* ---------- 篩選 ---------- */
+function matches(d){
+  if(st.cat!=='all'&&d.c!==st.cat)return false;
+  if(st.sub!=='all'&&d.s!==st.sub)return false;
+  if(st.form!=='all'&&d.f!==st.form)return false;
+  if(st.cancer!=='all'&&!d.ca.includes(st.cancer))return false;
+  if(st.q){const q=st.q.toLowerCase();const hay=(d.n+' '+d.br+' '+d.st.map(x=>x[1]).join(' ')).toLowerCase();if(!hay.includes(q))return false;}
+  return true;
+}
+function renderFilters(){
+  const base=DRUGS.filter(d=>(st.form==='all'||d.f===st.form)&&(st.cancer==='all'||d.ca.includes(st.cancer)));
+  const cnt=f=>base.filter(f).length;
+  $('fCat').innerHTML=[['all','全部',cnt(()=>true)]].concat(CATS.map(c=>[c.id,c.n,cnt(d=>d.c===c.id)])).map(x=>`<button type="button" class="chip" data-cat="${x[0]}" aria-pressed="${st.cat===x[0]}">${x[1]}<span class="n">${x[2]}</span></button>`).join('');
+  const cat=CATS.find(c=>c.id===st.cat);
+  $('subRow').hidden=!cat;
+  if(cat){
+    $('fSub').innerHTML=[['all','全部',cnt(d=>d.c===cat.id)]].concat(Object.entries(cat.subs).map(([k,v])=>[k,v,cnt(d=>d.c===cat.id&&d.s===k)])).filter(x=>x[2]>0||x[0]==='all').map(x=>`<button type="button" class="chip sm" data-sub="${x[0]}" aria-pressed="${st.sub===x[0]}">${x[1]}<span class="n">${x[2]}</span></button>`).join('');
+  }
+  $('fForm').innerHTML=[['all','全部劑型'],['inj','注射'],['po','口服']].map(x=>`<button type="button" class="chip" data-form="${x[0]}" aria-pressed="${st.form===x[0]}">${x[1]}</button>`).join('');
+}
+
+/* ---------- 藥品卡 ---------- */
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[m]);
+const VES={V:'起泡性',I:'刺激性',N:'非刺激性'};
+const EME={H:'高致吐',M:'中致吐',L:'低致吐',m:'極低致吐'};
+const TFDA_URL='https://mcp.fda.gov.tw/';
+function essBlock(d){
+  const I=INFO[d.id];if(!I)return '<div class="ess"><h4>必要資訊<span class="chk no">尚無資料</span></h4></div>';
+  const rows=[];
+  const a=(k,v)=>{if(v)rows.push(`<dt>${k}</dt><dd>${esc(v)}</dd>`);};
+  a('稀釋／配製',I.dil);a('給藥途徑／時間',I.inf);a('配製後安定性',I.stab);a('器材／注意',I.eq);
+  if(I.ves)a('外滲分類',(VES[I.ves[0]]?VES[I.ves[0]]+'（'+I.ves+'）':I.ves));
+  if(I.eme)a('致吐風險',(EME[I.eme[0]]||'')+(I.eme.length>1?'（'+I.eme+'）':''));
+  a('與食物',I.food);a('重要交互作用',I.ddi);a('上限／特別注意',I.max);
+  const q=encodeURIComponent(d.n.split(' (')[0].split(' 皮下')[0].split(' 微脂體')[0].split(' 推注')[0].split(' 連續')[0]);
+  /* 出處格式：src:{t:'TFDA'|'USFDA'|'UTD', lic:許可證字號, ver:仿單版本／核准日期, url:連結, d:存取日期 YYYYMMDD} */
+  const S=I.src;
+  const chk=S&&S.t==='TFDA'?'<span class="chk yes">TFDA 仿單</span>':S&&S.t==='USFDA'?'<span class="chk yes">US FDA 仿單（台灣無仿單）</span>':S&&S.t==='UTD'?'<span class="chk yes">UpToDate</span>':'<span class="chk no">待 TFDA 仿單核對</span>';
+  const lk=u=>u?` · <a href="${esc(u)}" target="_blank" rel="noopener">仿單連結 ↗</a>`:'';
+  let src;
+  if(S&&S.t==='TFDA')src='TFDA 仿單'+(S.lic?' · '+esc(S.lic):'')+' · 版本 '+esc(S.ver||'—')+lk(S.url);
+  else if(S&&S.t==='USFDA')src='US FDA 仿單 · 版本 '+esc(S.ver||'—')+lk(S.url);
+  else if(S&&S.t==='UTD')src='UpToDate '+esc(S.d||'');
+  else src='暫依 US FDA 仿單重點整理（未附版本，尚未核對）';
+  return `<div class="ess"><h4>必要資訊${chk}</h4><dl class="kv">${rows.join('')}</dl>
+  <div class="srcl">來源：${src}<br><a href="${TFDA_URL}" target="_blank" rel="noopener">TFDA 仿單查詢 ↗</a> · <a href="https://dailymed.nlm.nih.gov/dailymed/search.cfm?query=${q}" target="_blank" rel="noopener">DailyMed ↗</a></div></div>`;
+}
+function drugCard(d,P){
+  const s=st.d[d.id],r=calc(d,P),su=d.su||'mg';
+  const plan=planFor(d,r.final,P);
+  const pills=[`<span class="pill ${d.f}">${d.f==='inj'?'注射':'口服'}</span>`].concat(r.rs.map(x=>`<span class="pill ${x.lvl==='bad'?'bad':x.lvl==='info'?'info':'warn'}">${esc(x.tag)}</span>`));
+  if(r.capped)pills.push('<span class="pill info">已達上限</span>');
+  const I=INFO[d.id]||{};
+  if(I.ves&&I.ves[0]==='V')pills.push('<span class="pill bad">起泡劑</span>');
+  if(I.eme&&I.eme[0]==='H')pills.push('<span class="pill warn">高致吐</span>');
+  if(s.man!=100&&s.man!=='')pills.push(`<span class="pill info">手動 ${esc(s.man)}%</span>`);
+  const presets=(d.p||[]).length?`<datalist id="dl-${d.id}">${d.p.map(v=>`<option value="${v}">`).join('')}</datalist>`:'';
+  let doseInput;
+  if(d.u==='BSA 分級')doseInput=`<span class="flat">依 BSA 分級</span>`;
+  else doseInput=`<span class="inp"><input type="number" id="dose-${d.id}" data-dose="${d.id}" value="${esc(s.dose)}" step="any" list="dl-${d.id}" aria-label="${esc(d.n)} 劑量"><span class="u">${esc(d.u)}</span></span>${presets}`;
+  const resCls=r.avoid?'res bad':'res';
+  const resTxt=r.avoid?'不建議使用':`${fmt(r.final)} <small>${su}${d.freq?' · '+esc(d.freq):''}</small>`;
+  const head=`<div class="dh">
+    <input type="checkbox" class="selbox" data-sel="${d.id}" ${s.sel?'checked':''} aria-label="加入本次處方">
+    <div class="nm"><b>${esc(d.n)}</b><span class="br">${esc(d.br)}</span>
+      <div class="meta">${d.st.map(x=>esc(x[1])+' '+esc(x[2]||fmt(x[0])+' '+su)).join(' · ')}</div>
+      <div class="pills">${pills.join('')}</div></div>
+    <div class="dose">${doseInput}<span class="${resCls}">→ ${resTxt}</span></div>
+    <button type="button" class="exp" data-open="${d.id}" aria-expanded="${s.open}" aria-label="展開詳細">${s.open?'▴':'▾'}</button>
+  </div>`;
+  if(!s.open)return `<div class="drug${s.sel?' sel':''}" id="card-${d.id}">${head}</div>`;
+  // detail
+  let review='';
+  const rx=parseFloat(s.rx);
+  if(isFinite(rx)&&r.final>0){
+    const dev=(rx-r.final)/r.final;
+    const lv=Math.abs(dev)<=0.05?'ok':Math.abs(dev)<=0.1?'warn':'bad';
+    review=`<span class="verdict ${lv}">${dev>=0?'+':''}${fmt(dev*100,1)}% · ${lv==='ok'?'符合（±5% 內）':lv==='warn'?'偏差 5–10%，請確認':'偏差 >10%，需與醫師確認'}</span>`;
+    if(d.max&&rx>d.max)review+=`<span class="verdict bad">超過單次上限 ${d.max} ${su}</span>`;
+  }
+  let cum='';
+  if(d.cum){
+    const prior=parseFloat(s.cum)||0;
+    const thisDose=d.cum.u==='mg/m²'?r.final/P.bsa:r.final;
+    const total=prior+thisDose;const lv=total>d.cum.lim?'bad':total>d.cum.lim*0.8?'warn':'ok';
+    cum=`<h4 style="margin-top:12px">累積劑量</h4><div class="review"><label class="f" style="flex-direction:row;align-items:center;gap:6px">已累積<input type="number" id="cum-${d.id}" data-cum="${d.id}" value="${esc(s.cum)}" step="any" style="width:90px">${d.cum.u}</label>
+      <span class="verdict ${lv}">本次後 ${fmt(total)} / ${d.cum.lim} ${d.cum.u}</span></div><p class="hint">${esc(d.cum.t)}</p>`;
+  }
+  const adj=r.rs.length?r.rs.map(x=>`<div class="a ${x.lvl}">${esc(x.msg)}${x.pct!=null&&x.pct>0?`（係數 ${pctStr(x.pct)}）`:''}</div>`).join(''):'<div class="a ok">依目前病人資料，無腎、肝或基因相關調整</div>';
+  const detail=`<div class="dd">
+    <div>
+      <h4>劑量依據</h4>
+      <dl class="kv">
+        <dt>計算式</dt><dd>${esc(r.basis)}</dd>
+        <dt>標準劑量</dt><dd>${fmt(r.base)} ${su}</dd>
+        <dt>建議調整</dt><dd>${P.apply?pctStr(r.factor):'未套用（已關閉）'}</dd>
+        <dt>手動調整</dt><dd><input type="number" id="man-${d.id}" data-man="${d.id}" value="${esc(s.man)}" step="5" style="width:70px;padding:3px 6px"> %（前次毒性減量等）</dd>
+        <dt>最終劑量</dt><dd><b>${r.avoid?'不建議使用':fmt(r.final)+' '+su}</b>${r.capped?'（已套用上限）':''}</dd>
+        ${plan&&!r.avoid?(plan.type==='inj'?`<dt>取藥</dt><dd>${plan.text}，剩餘 ${fmt(plan.waste)} ${su}</dd>${plan.round?`<dt>整瓶取整</dt><dd>可調為 ${fmt(plan.round)} ${su}（${plan.round>r.final?'+':''}${fmt((plan.round-r.final)/r.final*100,1)}%）</dd>`:''}`:`<dt>給藥組合</dt><dd>${plan.text}（${plan.dev>=0?'+':''}${fmt(plan.dev*100,1)}%）</dd>`):''}
+      </dl>
+      <h4 style="margin-top:12px">處方審核</h4>
+      <div class="review"><label class="f" style="flex-direction:row;align-items:center;gap:6px">醫囑劑量<input type="number" id="rx-${d.id}" data-rx="${d.id}" value="${esc(s.rx)}" step="any">${su}</label>${review}</div>
+      ${cum}
+    </div>
+    <div>
+      <h4>調整建議</h4><div class="adj">${adj}</div>
+      ${essBlock(d)}
+      ${d.nt&&d.nt.length?`<h4 style="margin-top:12px">用藥注意</h4><ul class="notes">${d.nt.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:''}
+      <p class="hint">常見癌別：${d.ca.map(c=>CANCERS[c]).join('、')}</p>
+      <h4 style="margin-top:12px">病人衛教</h4>
+      <p style="margin:0;font-size:12.5px"><a href="${EDU_URL}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700">開啟院內藥品衛教資訊 ↗</a><br><span class="hint">於網站中搜尋：<b style="font-family:var(--f-num)">${esc(d.st[0][1])}</b> 或 ${esc(d.n)}</span></p>
+    </div>
+  </div>`;
+  return `<div class="drug${s.sel?' sel':''}" id="card-${d.id}">${head}${detail}</div>`;
+}
+
+function renderList(P){
+  const list=DRUGS.filter(matches);
+  if(!list.length){$('drugList').innerHTML='<div class="empty">沒有符合條件的藥品。試著清除搜尋字或改選「全部」分類。</div>';return;}
+  let html='';
+  CATS.forEach(cat=>{
+    const inCat=list.filter(d=>d.c===cat.id);if(!inCat.length)return;
+    html+=`<div class="group-h">${cat.n}<span style="font-family:var(--f-num);font-weight:400;color:var(--muted);font-size:11px">${inCat.length}</span></div>`;
+    Object.entries(cat.subs).forEach(([k,v])=>{
+      const g=inCat.filter(d=>d.s===k);if(!g.length)return;
+      html+=`<div class="sub-h">${v}</div><div class="list">${g.map(d=>drugCard(d,P)).join('')}</div>`;
+    });
+  });
+  $('drugList').innerHTML=html;
+}
+
+function regimenRows(P){
+  return DRUGS.filter(d=>st.d[d.id].sel).map(d=>{const r=calc(d,P),s=st.d[d.id],su=d.su||'mg';const rx=parseFloat(s.rx);
+    const dev=isFinite(rx)&&r.final>0?(rx-r.final)/r.final:null;
+    return {d,r,s,su,rx,dev};});
+}
+function renderRegimen(P){
+  const rows=regimenRows(P);
+  $('regCount').textContent=rows.length?rows.length+' 項':'';
+  $('presets').innerHTML=PRESETS.map((p,i)=>`<button type="button" class="chip sm" data-preset="${i}">${esc(p.n)}</button>`).join('');
+  if(!rows.length){$('regTable').innerHTML='<p class="hint" style="margin:0">勾選下方藥品左側方框，或點選常用處方，即可在此彙整劑量並複製審核摘要。</p>';return;}
+  $('regTable').innerHTML=`<table><thead><tr><th>藥品</th><th>處方劑量</th><th>計算劑量</th><th>調整</th><th>醫囑</th><th>偏差</th></tr></thead><tbody>${rows.map(x=>{
+    const lv=x.dev==null?'':Math.abs(x.dev)<=0.05?'ok':Math.abs(x.dev)<=0.1?'warn':'bad';
+    return `<tr><td><b>${esc(x.d.n)}</b> <span style="color:var(--muted)">${d_f(x.d)}</span></td><td class="num">${x.d.u==='BSA 分級'?'BSA 分級':esc(x.s.dose)+' '+esc(x.d.u)}</td><td class="num">${x.r.avoid?'<span style="color:var(--bad)">不建議</span>':fmt(x.r.final)+' '+x.su}</td><td class="num">${pctStr(x.r.factor*x.r.man)}</td><td class="num">${isFinite(x.rx)?fmt(x.rx)+' '+x.su:'<span style="color:var(--muted)">未填</span>'}</td><td>${x.dev==null?'—':`<span class="verdict ${lv}">${x.dev>=0?'+':''}${fmt(x.dev*100,1)}%</span>`}</td></tr>`;}).join('')}</tbody></table>`;
+}
+const d_f=d=>d.f==='inj'?'注射':'口服';
+
+function summaryText(P){
+  const rows=regimenRows(P);
+  const L=[];
+  L.push('【化療處方審核摘要】');
+  L.push(`${P.sex==='M'?'男':'女'} ${P.age} 歲｜${fmt(P.ht,1)} cm｜${fmt(P.wt,1)} kg｜BSA ${fmt(P.bsa,2)} m²｜BMI ${fmt(P.bmi,1)}`);
+  L.push(`Scr ${fmt(P.scrUsed,2)} mg/dL｜${P.renalLabel} ${fmt(P.crcl,1)} ${P.renal[st.renalSel].u}${P.rrt!=='none'?'｜透析中':''}`);
+  L.push(`T-bil ${fmt(P.bili,1)}｜AST ${fmt(P.ast,0)}｜ALT ${fmt(P.alt,0)}｜ANC ${fmt(P.anc,0)}｜PLT ${fmt(P.plt,0)}k`);
+  rows.forEach(x=>{
+    let t=`• ${x.d.n}${x.d.br?' ('+x.d.br+')':''}：${x.d.u==='BSA 分級'?'BSA 分級':x.s.dose+' '+x.d.u} → ${x.r.avoid?'不建議使用':fmt(x.r.final)+' '+x.su}`;
+    if(x.r.factor<1||x.r.man!==1)t+=`（調整 ${pctStr(x.r.factor*x.r.man)}）`;
+    if(isFinite(x.rx))t+=`｜醫囑 ${fmt(x.rx)} ${x.su}（${x.dev>=0?'+':''}${fmt(x.dev*100,1)}%）`;
+    L.push(t);
+    x.r.rs.forEach(a=>L.push('   ↳ '+a.msg));
+  });
+  L.push('※ 參考用，請依院內規範與仿單確認');
+  return L.join('\n');
+}
+
+/* ---------- 主繪製 ---------- */
+function render(){
+  const P=patient();
+  renderTop(P);renderFilters();renderRegimen(P);renderList(P);
+}
+function keepFocus(fn){
+  const a=document.activeElement,id=a&&a.id,ss=a&&a.selectionStart,se=a&&a.selectionEnd;
+  fn();
+  if(id){const e=$(id);if(e&&e!==a){e.focus();try{if(ss!=null)e.setSelectionRange(ss,se);}catch(_){}}}
+}
+
+/* ---------- 事件 ---------- */
+document.querySelectorAll('aside input, aside select').forEach(el=>el.addEventListener('input',()=>keepFocus(render)));
+$('sexM').onclick=()=>{st.sex='M';$('sexM').setAttribute('aria-pressed','true');$('sexF').setAttribute('aria-pressed','false');render();};
+$('sexF').onclick=()=>{st.sex='F';$('sexF').setAttribute('aria-pressed','true');$('sexM').setAttribute('aria-pressed','false');render();};
+$('fCancer').innerHTML='<option value="all">全部癌別</option>'+Object.entries(CANCERS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+$('fCancer').onchange=e=>{st.cancer=e.target.value;render();};
+$('fq').addEventListener('input',e=>{st.q=e.target.value.trim();keepFocus(render);});
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-r],[data-cat],[data-sub],[data-form],[data-open],[data-preset]');
+  if(!t)return;
+  if(t.dataset.r){st.renalSel=t.dataset.r;}
+  else if(t.dataset.cat){st.cat=t.dataset.cat;st.sub='all';}
+  else if(t.dataset.sub){st.sub=t.dataset.sub;}
+  else if(t.dataset.form){st.form=t.dataset.form;}
+  else if(t.dataset.open){const s=st.d[t.dataset.open];s.open=!s.open;}
+  else if(t.dataset.preset){
+    DRUGS.forEach(d=>st.d[d.id].sel=false);
+    PRESETS[+t.dataset.preset].it.forEach(([id,v])=>{st.d[id].sel=true;st.d[id].dose=v;});
+  }
+  render();
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.sel){st.d[t.dataset.sel].sel=t.checked;render();}
+});
+document.addEventListener('input',e=>{
+  const t=e.target;let hit=false;
+  if(t.dataset.dose){st.d[t.dataset.dose].dose=t.value;hit=true;}
+  if(t.dataset.man){st.d[t.dataset.man].man=t.value;hit=true;}
+  if(t.dataset.rx){st.d[t.dataset.rx].rx=t.value;hit=true;}
+  if(t.dataset.cum){st.d[t.dataset.cum].cum=t.value;hit=true;}
+  if(hit)keepFocus(render);
+});
+$('clearReg').onclick=()=>{DRUGS.forEach(d=>st.d[d.id].sel=false);render();};
+$('copyReg').onclick=()=>{
+  const txt=summaryText(patient());
+  const fb=()=>{$('copyFallback').innerHTML='<textarea class="copyfb" id="copyTa" readonly></textarea><p class="hint">無法自動複製，請全選上方文字後手動複製。</p>';$('copyTa').value=txt;$('copyTa').select();};
+  try{navigator.clipboard.writeText(txt).then(()=>toast('已複製審核摘要'),fb);}catch(_){fb();}
+};
+function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),1800);}
+
+render();
+})();
+</script>
+
+</body></html>
