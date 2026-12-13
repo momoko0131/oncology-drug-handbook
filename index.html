@@ -232,7 +232,7 @@ tr:last-child td{border-bottom:0}
       <li><b>台灣仿單</b>：連結 https://mcp.fda.gov.tw/im_detail_1/〈許可證字號〉。Excel 中標註「待確認」或「查無有效許可證」者會以黃色標示，請另行核對。</li>
       <li><b>美國 FDA 仿單</b>：連結至 DailyMed 依學名搜尋結果。</li>
       <li><b>健保給付</b>：連結至健保署「藥品給付規定」(第 9 節抗癌瘤藥物請於頁面內查閱)。</li>
-      <li><b>治療線別</b>：依 NCCN 指引 (截至 2026 年中的版本) 與關鍵臨床試驗整理重點，非完整列表；請以最新版 NCCN 與院內化療處方集為準。</li>
+      <li><b>治療線別</b>：涵蓋 NCCN「Treatment by Cancer Type」全部 69 份指引 (2026-12-13 查閱之版本，各癌別頁首標示版本號；B 細胞淋巴瘤拆為 DLBCL、FL、MCL、MZL、Burkitt，APL 自 AML 獨立列出)。內容依 NCCN 指引、2026 NCCN 年會更新重點與關鍵臨床試驗整理一線、二線及後線方案重點，非完整列表；建議類別 (category) 與首選 (preferred) 細節請以 NCCN 原文與院內化療處方集為準。</li>
       <li><b>劑量</b>：列出常用標準劑量；較少用或適應症多變的藥品標示「見仿單」。所有劑量請以仿單與醫囑為準，腎肝功能調整請查仿單。</li>
     </ul>
     <p class="note" id="stat"></p>
@@ -242,9 +242,10 @@ tr:last-child td{border-bottom:0}
 <script>
 {
 const NHI='https://www.nhi.gov.tw/ch/cp-13108-67ddf-2508-1.html';
-const SHORT={s1:'S-1',tdxd:'T-DXd',tdm1:'T-DM1',nabpaclitaxel:'nab-Paclitaxel',pld:'PLD',nalirinotecan:'nal-IRI',ftd_tpi:'Trifluridine/tipiracil',uft:'UFT',atra:'ATRA',ato:'ATO',oral_azacitidine:'口服 Azacitidine',datodxd:'Dato-DXd',phesgo:'Phesgo (SC)',cpx351:'CPX-351',cart_other:'CD19 CAR-T',bcma_cart:'BCMA CAR-T',relatlimab:'Nivolumab/relatlimab',lu177psma:'Lu-177 PSMA',lu177dotatate:'Lu-177 dotatate',ra223:'Radium-223',netupitant:'NEPA',fluorouracil:'5-FU',cytarabine:'Cytarabine',mercaptopurine:'6-MP',carmustine:'Carmustine',dacarbazine:'Dacarbazine',tisagenlecleucel:'Tisagenlecleucel',zoledronic:'Zoledronic acid',denosumab:'Denosumab',medroxyprogesterone:'Medroxyprogesterone',cabozantinib:'Cabozantinib',everolimus:'Everolimus',azacitidine:'Azacitidine'};
+const SHORT={s1:'S-1',tdxd:'T-DXd',tdm1:'T-DM1',nabpaclitaxel:'nab-Paclitaxel',pld:'PLD',nalirinotecan:'nal-IRI',ftd_tpi:'Trifluridine/tipiracil',uft:'UFT',atra:'ATRA',ato:'ATO',oral_azacitidine:'口服 Azacitidine',datodxd:'Dato-DXd',phesgo:'Phesgo (SC)',cpx351:'CPX-351',cart_other:'CD19 CAR-T',bcma_cart:'BCMA CAR-T',relatlimab:'Nivolumab/relatlimab',lu177psma:'Lu-177 PSMA',lu177dotatate:'Lu-177 dotatate',ra223:'Radium-223',netupitant:'NEPA',fluorouracil:'5-FU',cytarabine:'Cytarabine',mercaptopurine:'6-MP',carmustine:'Carmustine',dacarbazine:'Dacarbazine',tisagenlecleucel:'Tisagenlecleucel',zoledronic:'Zoledronic acid',denosumab:'Denosumab',medroxyprogesterone:'Medroxyprogesterone',cabozantinib:'Cabozantinib',everolimus:'Everolimus',azacitidine:'Azacitidine',tar200:'TAR-200',nogapendekin:'N-803',nabsirolimus:'nab-Sirolimus',eflornithine:'DFMO',avutometinib:'Avutometinib',axicabtagene:'Axi-cel',lisocabtagene:'Liso-cel',brexucabtagene:'Brexu-cel',obecabtagene:'Obe-cel',ciltacabtagene:'Cilta-cel'};
 const EXT={V:'Vesicant',I:'Irritant',N:'Non-vesicant'};
 const LAB1=['一線'],LAB2=['二線','三線','四線','後線','一線/二線','鉑敏感','鉑抗性'];
+const NCCN='https://www.nccn.org/guidelines/category_1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let D={},P={},C=[],R={};
 const $=id=>document.getElementById(id);
@@ -272,7 +273,7 @@ function renderIdx(cur){
 function lc(l){return LAB1.includes(l)?'l1':LAB2.includes(l)?'l2':''}
 function renderCancer(id){
   const c=C.find(x=>x.id===id)||C[0];renderIdx(c.id);
-  $('sheet').innerHTML=`<p class="grp">${esc(c.g)}</p><h2>${esc(c.n)}</h2>`+c.s.map(s=>`<div class="sec"><h3>${esc(s.t)}</h3>${s.r.map(([l,t])=>`<div class="row"><span class="lab ${lc(l)}">${esc(l)}</span><div>${esc(t).replace(/\{(\w+)\}/g,(m,k)=>chip(k))}</div></div>`).join('')}</div>`).join('');
+  $('sheet').innerHTML=`<p class="grp">${esc(c.g)}</p><h2>${esc(c.n)}</h2>${c.v?`<p class="note">依據：<a href="${NCCN}" target="_blank" rel="noopener">NCCN Guidelines® ${esc(c.v)}</a></p>`:''}`+c.s.map(s=>`<div class="sec"><h3>${esc(s.t)}</h3>${s.r.map(([l,t])=>`<div class="row"><span class="lab ${lc(l)}">${esc(l)}</span><div>${esc(t).replace(/\{(\w+)\}/g,(m,k)=>chip(k))}</div></div>`).join('')}</div>`).join('');
 }
 let filt='all',cat='all';
 const CATS=[['CH','細胞毒性化療'],['H','賀爾蒙治療'],['SM','小分子標靶'],['AB','抗體 / ADC / 雙特異性'],['IO','免疫 / 細胞 / 放射'],['O','其他 (支持性、解毒劑)']];
