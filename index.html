@@ -100,6 +100,29 @@ tr:last-child td{border-bottom:0}
 @media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr);gap:8px}.idx{position:static;max-height:none;display:flex;overflow-x:auto;gap:4px;padding-bottom:8px;border-bottom:1px solid var(--line)}.idx h4{display:none}.idx a{flex:none;background:var(--soft)}header{position:static}html{scroll-padding-top:10px}}
 @media(max-width:600px){.row{grid-template-columns:minmax(0,1fr);gap:4px}.lab{justify-self:start;padding:2px 10px}.dcard dl{grid-template-columns:minmax(0,1fr)}.dcard dt{margin-top:6px}table{font-size:13px}th,td{padding:6px 6px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 8px}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute);font-weight:600}}
 @media(prefers-reduced-motion:no-preference){dialog[open]{animation:up .18s ease-out}@keyframes up{from{transform:translateY(12px);opacity:0}}}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
+.toc button{font:600 13.5px/1 inherit;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+.toc button:hover{border-color:var(--blue);color:var(--blue)}
+#v-cart h3{scroll-margin-top:150px}
+.tl{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:8px;counter-reset:t}
+.tl li{counter-increment:t;border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:10px;padding:10px 12px}
+.tl li b{display:block}.tl li b::before{content:counter(t) ". ";color:var(--blue)}
+.tl li span{font-size:14px;color:var(--mute)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22em),1fr));gap:12px}
+.box{border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.box h4{margin:2px 0 6px;font-size:16px}.box ul{padding-left:1.2em;margin:4px 0}.box li{margin-bottom:4px}.box p{margin:6px 0}
+.g{display:inline-block;font-weight:700;font-size:13px;padding:2px 10px;border-radius:6px;white-space:nowrap}
+.g1{background:var(--soft)}.g2{background:var(--amberbg);color:var(--amber)}.g3{background:var(--redbg);color:var(--red)}.g4{background:var(--red);color:#fff}
+.calcbox{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--soft)}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px}
+.fields.sm{grid-template-columns:repeat(auto-fit,minmax(8em,1fr))}
+.fields label{display:flex;flex-direction:column;font-size:13px;font-weight:600;color:var(--mute);gap:4px}
+.fields input,.fields select{font:16px/1.3 inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.out{margin-top:12px}
+.out table{background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.out .warn{color:var(--red);font-weight:600}
+.risk{display:inline-block;font-weight:700;padding:4px 12px;border-radius:8px;margin-top:8px}
+.risk.lo{background:var(--bluebg);color:var(--blue)}.risk.hi{background:var(--redbg);color:var(--red)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -117,6 +140,7 @@ tr:last-child td{border-bottom:0}
     <a href="#drugs" data-v="drugs">藥品索引</a>
     <a href="#calc" data-v="calc">劑量計算器</a>
     <a href="#labs" data-v="labs">檢驗數值</a>
+    <a href="#cart" data-v="cart">CAR-T 治療</a>
     <a href="#extravasation" data-v="extravasation">外滲處理</a>
     <a href="#about" data-v="about">資料說明</a>
   </nav>
@@ -178,6 +202,257 @@ tr:last-child td{border-bottom:0}
       <tr><td><b>血磷</b></td><td>依 FGFR 抑制劑仿單調整</td><td>Erdafitinib、pemigatinib、futibatinib</td></tr>
       <tr><td><b>藥物基因</b></td><td>UGT1A1 (*28、*6)、DPYD、TPMT/NUDT15、G6PD</td><td>Irinotecan/SG、5-FU/capecitabine/S-1、6-MP、rasburicase</td></tr>
     </tbody></table></div>
+  </section>
+  <section class="view ext" id="v-cart">
+    <h2>CAR-T 細胞治療用藥</h2>
+    <p class="note">整理自《Taiwan CAR-T Cell Therapy Handbook》(中華民國血液病學會、血液及骨髓移植學會、癌症醫學會、免疫暨腫瘤學會，2024/1)，主要依據 EBMT/EHA 2021 (Hayden 2022)、ASTCT 共識與 Rejeski 2023 ICAHT 建議。院內品項代碼比對自上傳的藥品許可證 Excel。實際處置以仿單、院內 CAR-T 作業規範與醫囑為準。</p>
+    <nav class="toc" aria-label="CAR-T 章節">
+      <button data-goto="ct-time">療程時間軸</button><button data-goto="ct-wash">Washout</button><button data-goto="ct-bridge">橋接治療</button><button data-goto="ct-ldc">淋巴清除化療</button><button data-goto="ct-calc">劑量試算</button><button data-goto="ct-inf">輸注</button><button data-goto="ct-tls">TLS</button><button data-goto="ct-crs">CRS</button><button data-goto="ct-icans">ICANS</button><button data-goto="ct-hs">IEC-HS</button><button data-goto="ct-heme">血球毒性</button><button data-goto="ct-inf2">感染預防</button><button data-goto="ct-ivig">IVIG 與疫苗</button><button data-goto="ct-rph">藥師審核重點</button><button data-goto="ct-stock">院內品項</button>
+    </nav>
+
+    <div class="callout b"><b>產品與適應症 (手冊出版時)：</b>台灣當時唯一 TFDA 核准的 CAR-T 為 {tisagenlecleucel} (Kymriah<sup>®</sup> 祈萊亞，CD19，院內 ITISA0)。適應症：① ≤25 歲難治、移植後復發、第二次以上復發之 B-ALL；② 兩線以上全身治療後 R/R DLBCL 成人；③ 兩線以上全身治療後 R/R FL 成人 (加速核准)。其他產品 ({axicabtagene}、{lisocabtagene}、{brexucabtagene}、{ciltacabtagene}) 為非院內品項，適應症與給付請另查最新 TFDA/健保公告。</div>
+
+    <h3 id="ct-time">療程時間軸</h3>
+    <ol class="tl">
+      <li><b>Washout</b><span>收集前停用傷害 T 細胞的藥物，保護 T 細胞品質</span></li>
+      <li><b>白血球分離術</b><span>收集自體 T 細胞 (ECOG &lt;2、SaO₂ &gt;92%、Hb &gt;8、PLT &gt;30k、CrCl &gt;30)</span></li>
+      <li><b>橋接治療</b><span>製備期間控制 (非消除) 疾病、降低腫瘤負擔</span></li>
+      <li><b>LDC (D−6 至 D−2)</b><span>Flu/Cy 淋巴清除，促進 CAR-T 擴增</span></li>
+      <li><b>D0 輸注</b><span>解凍後 20–30 分鐘內輸完，不用白血球過濾器</span></li>
+      <li><b>D0–30 急性毒性</b><span>CRS、ICANS、TLS、IEC-HS、血球低下</span></li>
+      <li><b>長期</b><span>感染預防至 1 年 / CD4 &gt;200、IVIG、疫苗、15 年追蹤</span></li>
+    </ol>
+
+    <h3 id="ct-wash">白血球分離術前 Washout period</h3>
+    <p class="note">原則：對 T 細胞有明確不良影響的藥物等待 5 個半衰期；以下為建議時間，醫師可依病情調整 (Qayed 2022)。</p>
+    <div class="tw"><table class="stack"><thead><tr><th>停藥時間</th><th>藥品</th></tr></thead><tbody>
+      <tr><td><b>≥6 個月</b></td><td>Alemtuzumab、ATG (院內 Thymoglobuline IRATG0)</td></tr>
+      <tr><td><b>≥12 週</b></td><td>{bendamustine}、{fludarabine}；異體幹細胞移植 12 週。DLBCL 收集前 9 個月內用過 bendamustine 者 CAR-T 療效與存活較差</td></tr>
+      <tr><td><b>8 週</b></td><td>Clofarabine、T-cell lytic agents</td></tr>
+      <tr><td><b>4 週</b></td><td>淋巴球輸注 (DLI)、Pegylated asparaginase</td></tr>
+      <tr><td><b>3–4 週</b></td><td>高劑量化療 (R-ESHAP、ICE、high-dose Ara-C)</td></tr>
+      <tr><td><b>14 天</b></td><td>一般全身性化療；GvHD 治療 (如 calcineurin 抑制劑)</td></tr>
+      <tr><td><b>7 天</b></td><td>長效 G-CSF ({pegfilgrastim})、IT methotrexate、全身性類固醇 (特別是 dexamethasone)、TKI ({dasatinib}、imatinib、ponatinib)、{blinatumomab}、{lenalidomide}</td></tr>
+      <tr><td><b>5 天</b></td><td>短效 G-CSF ({filgrastim}、lenograstim)、nilotinib</td></tr>
+      <tr><td><b>3 天</b></td><td>短效抗增殖藥物 ({hydroxyurea})</td></tr>
+      <tr><td><b>特殊</b></td><td>{rituximab}：半衰期 22–32 天，無法等 5 個半衰期者可免 washout。{inotuzumab}：半衰期 12.3 天，可停藥 2 週。雙特異性抗體：建議 1–2 週，且周邊血需有足夠 ALC/CD3+</td></tr>
+    </tbody></table></div>
+
+    <h3 id="ct-bridge">橋接治療</h3>
+    <div class="grid2">
+      <div class="box"><h4>B-ALL (EBMT/EHA)</h4><ul>
+        <li><b>無需治療</b>：無症狀 (smoldering)</li>
+        <li><b>低強度</b>：每週 vincristine + 口服 6-MP + MTX；或每週 vincristine + dexamethasone 6 mg/m² 2 天/週。Ph+ 可考慮 TKI</li>
+        <li><b>中強度</b>：鞏固 (6-MP、{cytarabine}、{cyclophosphamide})；每週 vincristine + dex + bortezomib + asparaginase</li>
+        <li><b>高強度</b>：高劑量 Ara-C、VP16 + Cy、hyper-CVAD；CNS 侵犯給高劑量 MTX</li>
+        <li><b>非常高強度</b>：高劑量 Ara-C 後接續 LDC</li>
+        <li><b>免疫治療</b>：{blinatumomab} 可能篩選出 CD19 陰性株；{inotuzumab} 若達 MRD 陰性，無剩餘 B 細胞可能影響 CAR-T 擴增</li></ul></div>
+      <div class="box"><h4>淋巴瘤</h4><ul>
+        <li><b>化療</b>：gemcitabine、{etoposide}、platinum；避免高毒性方案延誤輸注</li>
+        <li><b>放射治療</b>：局部腫大/症狀明顯</li>
+        <li><b>類固醇</b>：脈衝或逐步減量，<b>LDC 前停用</b></li>
+        <li><b>標靶</b>：{ibrutinib} 可用至 LDC 前 1 天；{lenalidomide} LDC 前 1 週停用；{rituximab}/obinutuzumab；Pola-BR ({polatuzumab} + {bendamustine} + R)</li>
+        <li>研究：≥2 個療程橋接者感染率較高、整體存活較差</li></ul></div>
+    </div>
+    <p class="note" style="margin-top:12px">橋接治療與 LDC 應間隔 (EBMT/EHA 專家意見)：</p>
+    <div class="tw"><table class="stack"><thead><tr><th>治療</th><th>距 LDC</th><th>理由</th></tr></thead><tbody>
+      <tr><td>高劑量化療</td><td>3–4 週</td><td>避免額外毒性與長期血球低下</td></tr>
+      <tr><td>脊椎鞘內化療</td><td>1 週</td><td rowspan="1">避免額外毒性</td></tr>
+      <tr><td>短效細胞毒性/抗增殖藥物</td><td>3 天</td><td>避免額外毒性</td></tr>
+      <tr><td>放射治療</td><td>1 週 (肺部 2 週)</td><td>避免額外毒性</td></tr>
+      <tr><td>TKI</td><td>3 天</td><td>避免額外毒性</td></tr>
+    </tbody></table></div>
+
+    <h3 id="ct-ldc">淋巴細胞清除性化療 (LDC)</h3>
+    <div class="tw"><table class="stack"><thead><tr><th>疾病</th><th>標準方案 (以 Kymriah 為例)</th><th>替代方案 (曾 Cy 致 G4 出血性膀胱炎，或對 Cy 方案難治)</th><th>LDC 完成至輸注</th></tr></thead><tbody>
+      <tr><td><b>B-ALL</b></td><td>{fludarabine} 30 mg/m² IV 30 分 QD ×4 天 (D−6~D−3)<br>+ {cyclophosphamide} 500 mg/m² IV 60 分 QD ×2 天 (與第一劑 Flu 同日開始，D−6~D−5)</td><td>{cytarabine} 500 mg/m² ×2 天 + {etoposide} 150 mg/m² ×3 天 (與第一劑 Ara-C 同日開始)</td><td>2–14 天</td></tr>
+      <tr><td><b>DLBCL</b></td><td>{fludarabine} 25 mg/m² ×3 天 + {cyclophosphamide} 250 mg/m² ×3 天 (同日開始)</td><td>{bendamustine} 90 mg/m² ×2 天</td><td>2–14 天</td></tr>
+      <tr><td><b>FL</b></td><td>同 DLBCL</td><td>{bendamustine} 90 mg/m² ×2 天</td><td>2–6 天</td></tr>
+    </tbody></table></div>
+    <ul>
+      <li><b>腎功能</b>：CrCl 須 &gt;30 mL/min 才能使用 fludarabine；CrCl &lt;60 時考慮減少 Flu 與 Cy 劑量，並延長 LDC 至輸注的間隔讓 Flu 代謝物清除。Flu 劑量不足 (暴露量不足) 與療效較差相關。</li>
+      <li><b>略過 LDC</b>：輸注前 1 週內 WBC &lt;1,000/µL 可考慮不給；LDC 完成後 &gt;4 週仍未輸注且 WBC &gt;1,000 須重新 LDC。</li>
+      <li><b>LDC 前評估</b>：無活性感染、SaO₂ ≥92%、bilirubin &lt;2 mg/dL (Gilbert &lt;2.5)、AST/ALT ≤4×ULN、心臟功能 (TTE、ECG、troponin、NT-proBNP)、CRP/ferritin/LDH 作為 CRS/ICANS 風險基線。</li>
+      <li><b>毒性</b>：Fludarabine 發燒、神經毒性；Cyclophosphamide 出血性膀胱炎、心包炎、神經毒性。自 LDC 起開始 TLS 預防與抗病毒/PJP 預防。</li>
+      <li><b>血品</b>：因使用 fludarabine，自白血球分離術前 7 天至輸注後至少 90 天使用<b>照光血品</b>預防 TA-GvHD。</li>
+    </ul>
+
+    <h3 id="ct-calc">劑量試算</h3>
+    <p class="note">僅供口試練習與複核，不取代處方系統。CrCl 以 Cockcroft-Gault (實際體重) 計算。</p>
+    <div class="calcbox" id="ctcalc">
+      <div class="fields">
+        <label>身高 (cm)<input type="number" id="ct-h" value="165" min="40" max="230" inputmode="decimal"></label>
+        <label>體重 (kg)<input type="number" id="ct-w" value="60" min="2" max="250" inputmode="decimal"></label>
+        <label>年齡<input type="number" id="ct-age" value="55" min="0" max="110"></label>
+        <label>性別<select id="ct-sex"><option value="m">男</option><option value="f">女</option></select></label>
+        <label>Scr (mg/dL)<input type="number" id="ct-scr" value="0.9" step="0.1" min="0.1" inputmode="decimal"></label>
+        <label>疾病<select id="ct-dx"><option value="all">B-ALL</option><option value="dlbcl" selected>DLBCL / FL</option></select></label>
+      </div>
+      <div id="ct-out" class="out" aria-live="polite"></div>
+    </div>
+
+    <h3 id="ct-inf">產品接收、解凍與輸注</h3>
+    <ul>
+      <li><b>輸注前排除</b>：急性感染、心衰竭、未控制心律不整、需升壓劑的休克、近期器官衰竭。</li>
+      <li><b>前置給藥</b> (輸注前 30–60 分鐘)：acetaminophen/paracetamol (院內 OACET5 500 mg/tab、IPARA0 1000 mg/100 mL) + diphenhydramine (IDIPH3 30 mg/mL)。<b>避免全身性類固醇</b> (會抑制 CAR-T)。</li>
+      <li><b>解凍</b>：37±2°C 乾/濕式加溫器；多袋時前一袋輸完才解凍下一袋。</li>
+      <li><b>輸注</b>：兩人核對身分鏈 (COI)；<b>不可使用白血球過濾器</b>；解凍後 20–30 分鐘內輸完，NS 沖袋；輸注中每 15 分鐘、輸注後每 30 分鐘監測生命徵象至少 1–2 小時。</li>
+      <li><b>常見反應</b>：噁心、嘔吐、腹痛、聞到大蒜味 (DMSO)；少見嚴重：低/高血壓、心搏過慢、心跳停止、胸悶、皮疹、過敏性休克。</li>
+    </ul>
+
+    <h3 id="ct-tls">腫瘤溶解症候群 (TLS)</h3>
+    <div class="grid2">
+      <div class="box"><h4>預防 (自 LDC 開始)</h4><ul>
+        <li>CAR-T 適應症多屬中、高風險 (bulky 淋巴瘤、骨髓高腫瘤負擔 ALL)；可延遲至 D28–100 發生</li>
+        <li><b>中度風險</b>：水化 ± allopurinol (院內 OALLO1 100 mg) 7 天或至風險消失；或 febuxostat (OFEBU8 80 mg)</li>
+        <li><b>高度風險</b>：水化 + {rasburicase} 單次固定劑量 成人 3 mg (=2 支 1.5 mg)、兒童 0.2 mg/kg</li>
+        <li>不建議尿液鹼化；給 rasburicase 時不需併用 allopurinol</li></ul></div>
+      <div class="box"><h4>治療</h4><ul>
+        <li>轉加護病房；水化維持尿量 &gt;4 mL/kg/h (嬰兒 &gt;100 mL/m²/h)，輸液不含鉀</li>
+        <li>{rasburicase} 0.2 mg/kg/day ×3–7 天 (除非 G6PD 缺乏)</li>
+        <li>無症狀低血鈣不治療</li>
+        <li>透析適應症：難治性體液過量、K ≥7 mmol/L、上述治療後仍高尿酸/高磷/低鈣/腎功能惡化；不建議腹膜透析</li></ul></div>
+    </div>
+
+    <h3 id="ct-crs">細胞激素釋放症候群 (CRS)</h3>
+    <p class="note">發生率 30–100%，≥3 級約 10–30%；D1–14 發生，中位約 D7，可持續 4–7 天，需觀察 30 天。所有 CRS 皆需血液/尿液培養、胸部 X 光排除感染並開始廣效抗生素。</p>
+    <div class="tw"><table class="stack grade"><thead><tr><th>ASTCT 分級</th><th>發燒 ≥38°C 合併</th><th>處置 (EBMT/EHA，臨床研究外)</th></tr></thead><tbody>
+      <tr><td><span class="g g1">第 1 級</span></td><td>無低血壓、無缺氧</td><td>支持療法 (退燒、補液)；若 3 天內無改善且無其他鑑別診斷，考慮 {tocilizumab} 8 mg/kg (上限 800 mg)</td></tr>
+      <tr><td><span class="g g2">第 2 級</span></td><td>低血壓不需升壓劑，及/或 ≤6 L/min 低流量氧氣</td><td>連續生命徵象監測；{tocilizumab} 8 mg/kg (上限 800 mg)；12 小時仍未改善可重複；惡化加 dexamethasone 10 mg IV q6h ×1–3 天。經驗少的中心建議此級即轉 ICU</td></tr>
+      <tr><td><span class="g g3">第 3 級</span></td><td>需一種升壓劑 (± vasopressin)，及/或 &gt;6 L/min 高流量、面罩、Venturi</td><td>轉 ICU；{tocilizumab} + dexamethasone 10 mg IV q6h ×1–3 天；惡化改 dexamethasone 20 mg IV q6h ×3 天，之後 3–7 天減量</td></tr>
+      <tr><td><span class="g g4">第 4 級</span></td><td>需多種升壓劑 (不含 vasopressin)，及/或正壓 (CPAP、BiPAP、插管)</td><td>{tocilizumab} + dexamethasone 20 mg IV q6h ×1–3 天；仍未改善 → methylprednisolone 1,000 mg/day ×3 天 → 250 mg q12h ×2 天 → 125 mg q12h ×2 天 → 60 mg q12h ×2 天；若無 ICANS 可考慮再給一次 tocilizumab</td></tr>
+    </tbody></table></div>
+    <ul>
+      <li><b>Tocilizumab</b>：成人 8 mg/kg/dose (上限 800 mg)；&lt;30 kg 兒童 12 mg/kg。無效可每 8 小時重複，24 小時內 ≤3 劑，總共 ≤4 劑。兩劑後仍未改善應加類固醇 (dexamethasone 成人 10 mg/dose、兒童 0.5 mg/kg/dose)。</li>
+      <li><b>院內劑型</b>：IV 用 ITOCI8 80 mg/4 mL、ITOCI2 200 mg/10 mL；ITOCI1 162 mg 為<b>皮下注射筆，不用於 CRS</b>。CAR-T 中心通常須備足至少 2 劑 tocilizumab。</li>
+      <li><b>類固醇</b>：短期使用不影響長期 CAR-T 療效，CRS 改善後應盡早減量。院內 dexamethasone 5 mg/mL (IDEXA5)、methylprednisolone 40 mg (IMETH4) / 500 mg (IMETY5)。</li>
+      <li><b>難治型 CRS</b>：其他 IL-6 阻斷 {siltuximab} (非院內)；IL-1 阻斷 {anakinra}；其他標的 (研究性)：dasatinib、lenzilumab (GM-CSF)、adalimumab/etanercept (TNF)、metirosine (catecholamine)。</li>
+    </ul>
+
+    <h3 id="ct-icans">免疫效應細胞相關神經毒性 (ICANS)</h3>
+    <p class="note">CD19 CAR-T 20–60% (≥3 級 12–30%)；常於 D4–10 發生，持續 14–17 天，10% 於 3 週後延遲發生。早期症狀：震顫、語言障礙、說話猶豫、<b>筆跡惡化</b>、精神錯亂。<b>靜脈 tocilizumab 無法通過血腦障壁</b>，ICANS 以類固醇為主。</p>
+    <div class="grid2">
+      <div class="box"><h4>ICE 評分 (≥12 歲，滿分 10)</h4><ul>
+        <li>定向感：年、月、城市、醫院 (4 分)</li>
+        <li>命名 3 個物品 (3 分)</li>
+        <li>遵循簡單指令 (1 分)</li>
+        <li>寫出完整句子 (1 分)</li>
+        <li>由 100 每次減 10 倒數 (1 分)</li></ul>
+        <p class="note">7–9 → 1 級；3–6 → 2 級；0–2 → 3 級；無法喚醒 → 4 級。&lt;12 歲用 CAPD (≥9 為 3 級)。</p></div>
+      <div class="box"><h4>其他分級面向 (取最嚴重者)</h4><ul>
+        <li>意識：可自醒 (1)、聲音喚醒 (2)、觸覺喚醒 (3)、昏迷 (4)</li>
+        <li>癲癇：任何可快速緩解者 (3)；&gt;5 分鐘或反覆 (4)</li>
+        <li>運動無力：深度局部無力如偏癱 (4)</li>
+        <li>ICP/腦水腫：影像局部水腫 (3)；瀰漫腦水腫、去大腦僵直、第六對腦神經麻痺、視乳突水腫、庫欣三徵 (4)</li>
+        <li>顱內出血不列入 ICANS 分級</li></ul></div>
+    </div>
+    <div class="tw" style="margin-top:12px"><table class="stack grade"><thead><tr><th>分級</th><th>處置</th></tr></thead><tbody>
+      <tr><td><span class="g g1">第 1 級</span></td><td>支持療法；口服藥改靜脈、暫停口服營養 (誤吸風險)。若輸注後 72 小時內發生，可考慮 dexamethasone 10 mg IV q12–24h (兒童 0.5 mg/kg)，2 劑後再評估</td></tr>
+      <tr><td><span class="g g2">第 2 級</span></td><td>dexamethasone 10 mg IV，之後再評估；無改善每 6–12 小時重複。EEG、MRI、腰椎穿刺鑑別診斷。CRS 1 級合併 ICANS ≥2 級時，給<b>類固醇而非 tocilizumab</b></td></tr>
+      <tr><td><span class="g g3">第 3 級</span></td><td>轉 ICU；dexamethasone 10 mg IV q6h 或 methylprednisolone 1 mg/kg IV q12h</td></tr>
+      <tr><td><span class="g g4">第 4 級</span></td><td>methylprednisolone 1,000 mg/day IV (兒童 30 mg/kg) ×3 天 (2 劑後再評估) → 250 mg q12h ×2 天 → 125 mg q12h ×2 天 → 60 mg q12h ×2 天</td></tr>
+    </tbody></table></div>
+    <ul>
+      <li><b>癲癇</b>：levetiracetam (院內 ILEVE5 500 mg/5 mL 注射、OLEVE5 錠、OLEVEW 口服液) + benzodiazepine (lorazepam ILORA2、diazepam IDIAZ1、midazolam IMIDA5)；持續則依癲癇重積處置。<b>不建議常規預防性抗癲癇藥</b>，高風險者除外。</li>
+      <li><b>腦水腫</b>：高滲透壓治療 (mannitol 20% BMANN1)。</li>
+      <li><b>難治型</b>：{anakinra}、{siltuximab}、IT 化療或全身性化療。</li>
+      <li>使用類固醇治療 CRS/ICANS 者，強烈建議<b>預防性抗黴菌</b>；症狀改善後盡快減量。</li>
+      <li>≥3 級危險因子：CD28 產品、高細胞劑量、高腫瘤負擔、既有神經疾病、低血小板、早期嚴重 CRS；輸注後 36 小時內發燒 ≥38.9°C 合併血行動力不穩可預測嚴重 ICANS。</li>
+    </ul>
+
+    <h3 id="ct-hs">IEC 相關噬血樣症候群 (IEC-HS)</h3>
+    <p class="note">ASTCT 將 CAR-T 後 HLH-like 合併症命名為 IEC-HS，獨立於 CRS，常在 CRS 改善中或緩解後延遲出現。必要條件：ferritin &gt;2×ULN 或 &gt;2× 輸注時基礎值，或快速上升。常見：AST/ALT &gt;5×ULN、fibrinogen &lt;150 mg/dL、血球吞噬、血球低下、LDH 上升、PT/PTT 延長、直接型高膽紅素、新發脾腫大。</p>
+    <div class="tw"><table class="stack"><thead><tr><th>藥品</th><th>成人</th><th>兒童</th><th>院內</th></tr></thead><tbody>
+      <tr><td><b>一線</b> {anakinra} (IL-1R 拮抗)</td><td>100–200 mg/day SC/IV，分 q6–12h，2–4 天；二線可升至 100 mg q6h。圖八 IEC-HS 起始：1 mg/kg q6h</td><td>5–7 mg/kg/day (或 8–10) 分 q8–12h，或 4 mg/kg q6h</td><td>IANAK1 100 mg/0.67 mL (Excel 註記查無有效許可證)</td></tr>
+      <tr><td><b>一線</b> 類固醇 (可單用或併 anakinra)</td><td>Dexamethasone 10–40 mg/day (最常用 10 mg q6h) ×4 天；無效改 methylprednisolone 1,000 mg/day ×3 天 → 250 mg BID ×2 天 → 125 mg BID ×2 天 → 60 mg BID ×2 天</td><td>Dex 10 mg/m²/day 或 MP 1–2 mg/kg q6–12h</td><td>IDEXA5、IMETY5</td></tr>
+      <tr><td><b>二線</b> {ruxolitinib} (JAK1/2)</td><td>≥14 歲：10 mg q12h (可增至 20 mg q12h)</td><td>&lt;14 歲 &gt;25 kg：5 mg q12h；&lt;25 kg：2.5 mg q12h</td><td>ORUXO5 5 mg、ORUXO2 20 mg</td></tr>
+      <tr><td><b>三線</b> {etoposide}</td><td colspan="2">50–100 mg/m²/dose D1、D4，必要時 D7 (圖八：75 mg/m²)，清除過度活化的 CAR-T</td><td>IETOP1 100 mg/5 mL</td></tr>
+      <tr><td><b>三線</b> {emapalumab} (抗 IFN-γ)</td><td colspan="2">起始 1 mg/kg；反應不佳 D3 起 3 mg/kg、D6 起 6 mg/kg、D9 起 10 mg/kg</td><td>非院內</td></tr>
+    </tbody></table></div>
+    <ul>
+      <li>第二線前建議評估約 48 小時，避免過度免疫抑制影響 CAR-T 療效；嚴重度上升時以保命為優先。</li>
+      <li><b>不建議抗 IL-6</b>：無證據對不合併 CRS 的遲發 IEC-HS 有效，且多已用過 tocilizumab。</li>
+      <li>支持：Hb &gt;7；出血時 PLT ≥50k、fibrinogen &gt;150 (無出血 &gt;100)；INR &gt;1.5 給 vitamin K，INR &gt;2.0 給 FFP + cryoprecipitate。<b>急性期 G-CSF 可能加重細胞激素風暴</b>。</li>
+      <li>CRS/MAS (持續/難治 CRS 伴 MAS)：dexamethasone 10–20 mg IV q6h + anakinra 1 mg/kg q6h；二線改 MP pulse + anakinra 100 mg q6h；三線 etoposide 75 mg/m²；有神經毒性考慮 IT cytarabine + methotrexate。</li>
+    </ul>
+
+    <h3 id="ct-heme">免疫效應細胞相關血球毒性 (ICAHT)</h3>
+    <div class="grid2">
+      <div class="box"><h4>CAR-HEMATOTOX (LDC 前 D−5 評估)</h4>
+        <div class="fields sm">
+          <label>PLT (/µL)<input type="number" id="hx-plt" value="150000" inputmode="decimal"></label>
+          <label>ANC (/µL)<input type="number" id="hx-anc" value="2000" inputmode="decimal"></label>
+          <label>Hb (g/dL)<input type="number" id="hx-hb" value="10" step="0.1" inputmode="decimal"></label>
+          <label>CRP (mg/dL)<input type="number" id="hx-crp" value="1" step="0.1" inputmode="decimal"></label>
+          <label>Ferritin (ng/mL)<input type="number" id="hx-fer" value="500" inputmode="decimal"></label>
+        </div>
+        <div id="hx-out" class="out" aria-live="polite"></div>
+        <p class="note">PLT &gt;175k 0 / 75–175k 1 / &lt;75k 2；ANC &gt;1,200 0 / ≤1,200 1；Hb &gt;9 0 / ≤9 1；CRP &lt;3 0 / ≥3 1；Ferritin &lt;650 0 / 650–2,000 1 / &gt;2,000 2。0–1 低風險、≥2 高風險 (LBCL 嚴重嗜中性低下中位 5.5 vs 12 天)。敏感度高、特異性較低。</p></div>
+      <div class="box"><h4>ICAHT 分級</h4>
+        <p><b>早期 (D0–30)</b>：ANC ≤500 持續 &lt;7 天 (1)、7–13 天 (2)、≥14 天 (3)、從未 &gt;500 (4)；ANC ≤100 ≥7 天 (3)、≥14 天 (4)。</p>
+        <p><b>晚期 (D30 後)</b>：ANC ≤1,500 (1)、≤1,000 (2)、≤500 (3)、≤100 (4)，需 ≥2 個時間點。</p>
+        <p class="note">危險因子：B-ALL &gt; B-NHL、高腫瘤負擔/骨髓侵犯、多線治療、曾 HCT、既有血小板低下、CRP/ferritin 高、CD28 產品、嚴重 CRS、病毒感染。</p></div>
+    </div>
+    <div class="tw" style="margin-top:12px"><table class="stack"><thead><tr><th>措施</th><th>用法</th><th>院內</th></tr></thead><tbody>
+      <tr><td><b>預防性 G-CSF</b></td><td>HEMATOTOX 高風險者自 D+2 起 {filgrastim} 5 µg/kg QD；可降低 FN，不增加 ≥3 級 CRS/ICANS，不影響 CAR-T 擴增</td><td>IFILG0 300 µg、IFILG1 150 µg</td></tr>
+      <tr><td><b>治療性 G-CSF</b></td><td>ANC &lt;500 者即刻 5 µg/kg QD，無反應可加量；間歇恢復型通常快速反應，aplastic 型常無反應。IEC-HS 急性期慎用</td><td>同上；{pegfilgrastim} IPEGF0</td></tr>
+      <tr><td><b>TPO 致效劑</b></td><td>G-CSF 無效 (≥5 天) 且 D+14 後，特別是血小板低下者</td><td>Romiplostim IROMI2 250 µg、eltrombopag OELTR2 25 mg</td></tr>
+      <tr><td><b>幹細胞救援</b></td><td>D+14 後 ≥3 級且 G-CSF 無效，有凍存 CD34+ 可回輸 (可不經前處置)；D+30 後仍 4 級考慮 allo-HCT</td><td></td></tr>
+      <tr><td><b>輸血</b></td><td>照光血品 (分離術前 7 天至輸注後 90 天)；RBC 每次 1 單位以免鐵過載</td><td></td></tr>
+      <tr><td><b>第一階檢查</b></td><td>CBC、RPI、抹片、併用骨髓抑制藥物 (如 TMP-SMX、valganciclovir)、B12/葉酸、感染 (血培、CMV PCR、procalcitonin)、ferritin/TG 排除 MAS</td><td></td></tr>
+    </tbody></table></div>
+
+    <h3 id="ct-inf2">感染預防</h3>
+    <p class="note">D0–30 以細菌與呼吸道病毒為主，侵襲性黴菌較少；D30 後以病毒為主。危險因子：&gt;4 線治療、曾 HCT、橋接治療、高 CAR-T 劑量、≥3 級 CRS 或 ≥2 級 ICANS、使用類固醇/tocilizumab、嗜中性低下、CD4 低下、B 細胞缺乏與低丙種球蛋白。</p>
+    <div class="tw"><table class="stack"><thead><tr><th>類別</th><th>對象 / 期間</th><th>藥品與劑量</th><th>院內</th></tr></thead><tbody>
+      <tr><td><b>抗病毒 (HSV/VZV)</b></td><td>所有病人；自 LDC 起至輸注後 1 年及/或 CD4+ &gt;0.2×10⁹/L</td><td>Valaciclovir 500 mg BID，或 acyclovir 800 mg BID</td><td>OVALA5 500 mg；OACYC4 400 mg (800 mg = 2 錠 BID)；IACYC2 250 mg</td></tr>
+      <tr><td><b>抗 PJP</b></td><td>所有病人；自 LDC 起至 1 年及/或 CD4+ &gt;0.2×10⁹/L；長期骨髓抑制可延後開始</td><td>TMP-SMX 480 mg QD 或 960 mg 每週三次；過敏：pentamidine 吸入 300 mg 每月、dapsone 100 mg QD、atovaquone 1,500 mg QD</td><td>OBAKT0 TMP-SMX 80/400 mg (=480 mg/錠)；ODAPS1 dapsone 100 mg；pentamidine、atovaquone 非院內</td></tr>
+      <tr><td><b>抗細菌</b></td><td>低風險不建議；預期 ANC &lt;100 &gt;7 天，或高風險者 ANC &lt;500 時考慮；依當地 MDR 流行病學</td><td>Levofloxacin 或 ciprofloxacin</td><td>OLEVOF 500 mg、ILEVO5；OCIPR2 250 mg</td></tr>
+      <tr><td><b>抗黴菌</b></td><td>ANC &lt;500 且 HEMATOTOX 高風險/長期嗜中性低下；曾 allo-HCT、曾侵襲性麴菌病、類固醇高劑量或 &gt;72 小時。維持 1–3 個月</td><td>Posaconazole 300 mg PO QD，或 micafungin 50 mg IV QD</td><td>OPOSA1 100 mg (300 mg = 3 錠；第 1 天依仿單 300 mg BID 起始)；IMICA5 50 mg</td></tr>
+      <tr><td><b>HBV</b></td><td>HBsAg+ 或 anti-HBc+ (特別 HBsAg+ 且 DNA+)；分離術與 LDC 前病毒量需測不到</td><td>Entecavir / tenofovir 或等效藥物，CAR-T 後至少 6 個月</td><td>OENTE5 0.5 mg、OENTE1 1 mg；OTENO3 TDF 300 mg、OTENO2 TAF 25 mg</td></tr>
+      <tr><td><b>病毒監測</b></td><td>CMV、EBV、adenovirus、HHV6、BK、JC 再活化不常見，除非曾 HCT 或長期高劑量類固醇，不需常規監測</td><td></td><td></td></tr>
+    </tbody></table></div>
+
+    <h3 id="ct-ivig">B 細胞缺乏、IVIG 與疫苗</h3>
+    <div class="grid2">
+      <div class="box"><h4>IVIG (院內 IIVIG0 5 g/50 mL)</h4><ul>
+        <li>CD19 CAR-T 成功後幾乎都有 B 細胞缺乏；ELIANA 6 個月 83%、ZUMA-1 12 個月 25%；兒童 tisagenlecleucel 43% 低丙種球蛋白</li>
+        <li>目標 <b>IgG &gt;400 mg/dL</b>；兒童常規經驗性補充，成人尚無定論</li>
+        <li>下次 IVIG 前測 IgG：≤400 → 持續；&gt;400 → 暫停並每 4 週追蹤 ×3 個月，再 ≤400 且反覆/嚴重感染時恢復</li>
+        <li>輸注後 &gt;3 個月且無嚴重/反覆感染，可在密切監測下停用</li></ul></div>
+      <div class="box"><h4>疫苗 (EBMT/EHA)</h4><ul>
+        <li><b>流感</b>：最好 LDC 前 2 週；CAR-T 後 &gt;3 個月接種</li>
+        <li><b>COVID-19</b>：最好治療前；後 &gt;3 個月 (B 細胞缺乏非禁忌)</li>
+        <li><b>不活化疫苗</b>：&gt;6 個月，且距 IVIG &gt;2 個月</li>
+        <li><b>活性減毒及含佐劑非活性</b>：≥1 年且免疫恢復 (CD4 &gt;0.2×10⁹/L、CD19/CD20 B 細胞 &gt;0.2×10⁹/L、無免疫抑制/細胞毒性治療)；allo-HCT 2 年內或 IVIG 停用 8 個月內禁用</li></ul></div>
+    </div>
+
+    <h3 id="ct-rph">藥師審核重點</h3>
+    <ol class="steps">
+      <li><b>適應症與身分鏈</b>：確認符合 TFDA/健保條件；接收、解凍、輸注兩人核對 COI 與效期。</li>
+      <li><b>Washout 與橋接</b>：盤點近期用藥 (bendamustine、fludarabine、類固醇、TKI、blinatumomab、G-CSF)，對照停藥時間；LDC 前停類固醇。</li>
+      <li><b>LDC 劑量</b>：依 BSA 與 CrCl 核對 Flu/Cy；CrCl &lt;60 減量、&lt;30 不宜用 Flu；照光血品醫囑。</li>
+      <li><b>輸注前</b>：acetaminophen + diphenhydramine；避免全身類固醇；確認不接白血球過濾器。</li>
+      <li><b>急救藥備量</b>：輸注前確認 tocilizumab 至少 2 劑 (IV 劑型)、dexamethasone、methylprednisolone、levetiracetam 隨時可取得。</li>
+      <li><b>預防性用藥</b>：自 LDC 起 allopurinol/rasburicase、valaciclovir/acyclovir、TMP-SMX；HBV 抗病毒；高風險加 posaconazole/micafungin、G-CSF。</li>
+      <li><b>交互作用</b>：posaconazole 為強效 CYP3A4 抑制劑 (審核併用藥)；TMP-SMX、valganciclovir 等骨髓抑制藥物可能加重血球低下；dasatinib 對 T 細胞有毒性，Ph+ ALL 不建議與 CAR-T 併用；rasburicase 不與 allopurinol 併用。</li>
+      <li><b>長期追蹤</b>：IgG、CD4、B 細胞恢復、疫苗時程、次發性惡性腫瘤 (FDA 要求追蹤 15 年)。</li>
+    </ol>
+
+    <h3 id="ct-stock">CAR-T 相關院內品項速查</h3>
+    <div class="tw"><table class="stack"><thead><tr><th>用途</th><th>院內品項 (批價代碼)</th><th>非院內 / 備註</th></tr></thead><tbody>
+      <tr><td>CAR-T 產品</td><td>Tisagenlecleucel (Kymriah) ITISA0</td><td>Axi-cel、liso-cel、brexu-cel、cilta-cel、ide-cel</td></tr>
+      <tr><td>LDC</td><td>Fludarabine 50 mg IFLUD5；Cyclophosphamide 500 mg ICYCL0；Bendamustine 100 mg IBEND1；Cytarabine 500 mg ICYTA5；Etoposide 100 mg IETOP1</td><td></td></tr>
+      <tr><td>CRS</td><td>Tocilizumab IV 80 mg ITOCI8、200 mg ITOCI2 (162 mg SC ITOCI1 不適用)</td><td>Siltuximab</td></tr>
+      <tr><td>類固醇</td><td>Dexamethasone 5 mg/mL IDEXA5 (Excel 待確認)、4 mg 錠 ODEXA4；Methylprednisolone 40 mg IMETH4、500 mg IMETY5</td><td></td></tr>
+      <tr><td>ICANS</td><td>Levetiracetam ILEVE5 / OLEVE5 / OLEVEW；Lorazepam ILORA2；Diazepam IDIAZ1；Midazolam IMIDA5；Mannitol 20% BMANN1</td><td></td></tr>
+      <tr><td>IEC-HS</td><td>Anakinra IANAK1 (查無有效許可證)；Ruxolitinib ORUXO5 / ORUXO2；Etoposide IETOP1</td><td>Emapalumab</td></tr>
+      <tr><td>TLS</td><td>Allopurinol OALLO1；Febuxostat OFEBU8；Rasburicase 1.5 mg IRASB1</td><td></td></tr>
+      <tr><td>血球</td><td>Filgrastim IFILG0 / IFILG1；Pegfilgrastim IPEGF0；Romiplostim IROMI2；Eltrombopag OELTR2</td><td>Lenograstim</td></tr>
+      <tr><td>感染預防</td><td>Valaciclovir OVALA5；Acyclovir OACYC4 / IACYC2；TMP-SMX OBAKT0 / ISEPT5；Dapsone ODAPS1；Levofloxacin OLEVOF；Ciprofloxacin OCIPR2；Posaconazole OPOSA1；Micafungin IMICA5；Entecavir OENTE5 / OENTE1；Tenofovir OTENO3 / OTENO2</td><td>Pentamidine 吸入、atovaquone</td></tr>
+      <tr><td>IVIG、前置給藥</td><td>Human immunoglobulin IIVIG0；Acetaminophen OACET5；Paracetamol IV IPARA0；Diphenhydramine IDIPH3</td><td></td></tr>
+    </tbody></table></div>
+    <p class="note" style="margin-top:16px">出處：Taiwan CAR-T Cell Therapy Handbook (2024)；Hayden PJ, et al. Ann Oncol 2022;33:259-275；Lee DW, et al. BBMT 2019;25:625-638；Hines MR, et al. TCT 2023;29:438.e1-16；Rejeski K, et al. Blood 2023;142:865-877；Qayed M, et al. Cytotherapy 2022;24:869-878。</p>
   </section>
   <section class="view ext" id="v-extravasation">
     <h2>化療藥品外滲處理原則</h2>
@@ -243,7 +518,7 @@ tr:last-child td{border-bottom:0}
 <script>
 {
 const NHI='https://www.nhi.gov.tw/ch/cp-13108-67ddf-2508-1.html';
-const SHORT={s1:'S-1',tdxd:'T-DXd',tdm1:'T-DM1',nabpaclitaxel:'nab-Paclitaxel',pld:'PLD',nalirinotecan:'nal-IRI',ftd_tpi:'Trifluridine/tipiracil',uft:'UFT',atra:'ATRA',ato:'ATO',oral_azacitidine:'口服 Azacitidine',datodxd:'Dato-DXd',phesgo:'Phesgo (SC)',cpx351:'CPX-351',cart_other:'CD19 CAR-T',bcma_cart:'BCMA CAR-T',relatlimab:'Nivolumab/relatlimab',lu177psma:'Lu-177 PSMA',lu177dotatate:'Lu-177 dotatate',ra223:'Radium-223',netupitant:'NEPA',fluorouracil:'5-FU',cytarabine:'Cytarabine',mercaptopurine:'6-MP',carmustine:'Carmustine',dacarbazine:'Dacarbazine',tisagenlecleucel:'Tisagenlecleucel',zoledronic:'Zoledronic acid',denosumab:'Denosumab',medroxyprogesterone:'Medroxyprogesterone',cabozantinib:'Cabozantinib',everolimus:'Everolimus',azacitidine:'Azacitidine',tar200:'TAR-200',nogapendekin:'N-803',nabsirolimus:'nab-Sirolimus',eflornithine:'DFMO',avutometinib:'Avutometinib',axicabtagene:'Axi-cel',lisocabtagene:'Liso-cel',brexucabtagene:'Brexu-cel',obecabtagene:'Obe-cel',ciltacabtagene:'Cilta-cel'};
+const SHORT={s1:'S-1',tdxd:'T-DXd',tdm1:'T-DM1',nabpaclitaxel:'nab-Paclitaxel',pld:'PLD',nalirinotecan:'nal-IRI',ftd_tpi:'Trifluridine/tipiracil',uft:'UFT',atra:'ATRA',ato:'ATO',oral_azacitidine:'口服 Azacitidine',datodxd:'Dato-DXd',phesgo:'Phesgo (SC)',cpx351:'CPX-351',cart_other:'CD19 CAR-T',bcma_cart:'BCMA CAR-T',relatlimab:'Nivolumab/relatlimab',lu177psma:'Lu-177 PSMA',lu177dotatate:'Lu-177 dotatate',ra223:'Radium-223',netupitant:'NEPA',fluorouracil:'5-FU',cytarabine:'Cytarabine',mercaptopurine:'6-MP',carmustine:'Carmustine',dacarbazine:'Dacarbazine',tisagenlecleucel:'Tisagenlecleucel',zoledronic:'Zoledronic acid',denosumab:'Denosumab',medroxyprogesterone:'Medroxyprogesterone',cabozantinib:'Cabozantinib',everolimus:'Everolimus',azacitidine:'Azacitidine',tar200:'TAR-200',nogapendekin:'N-803',nabsirolimus:'nab-Sirolimus',eflornithine:'DFMO',avutometinib:'Avutometinib',axicabtagene:'Axi-cel',lisocabtagene:'Liso-cel',brexucabtagene:'Brexu-cel',obecabtagene:'Obe-cel',ciltacabtagene:'Cilta-cel',anakinra:'Anakinra',emapalumab:'Emapalumab'};
 const EXT={V:'Vesicant',I:'Irritant',N:'Non-vesicant'};
 const LAB1=['一線'],LAB2=['二線','三線','四線','後線','一線/二線','鉑敏感','鉑抗性'];
 const NCCN='https://www.nccn.org/guidelines/category_1';
@@ -293,7 +568,7 @@ function renderList(){
 }
 function route(){
   const h=location.hash.slice(1)||'cancer';
-  let v=h.startsWith('c-')?'cancer':h;if(!['cancer','drugs','calc','labs','extravasation','about'].includes(v))v='cancer';
+  let v=h.startsWith('c-')?'cancer':h;if(!['cancer','drugs','calc','labs','cart','extravasation','about'].includes(v))v='cancer';
   document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
   document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
   if(v==='cancer'){renderCancer(h.startsWith('c-')?h.slice(2):(C[0]&&C[0].id));if(h.startsWith('c-'))window.scrollTo(0,0)}
@@ -309,7 +584,46 @@ $('xbtn').addEventListener('click',()=>$('dlg').close());
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
 $('q').addEventListener('input',()=>{if(location.hash!=='#drugs')location.hash='drugs';else renderList()});
 window.addEventListener('hashchange',route);
+
+const r1=x=>Math.round(x*10)/10,r0=x=>Math.round(x);
+function vials(dose,sizes){/* smallest total >= dose using given vial sizes */let best=null;const max=Math.ceil(dose/Math.min(...sizes))+1;
+  const rec=(i,left,cnt,tot)=>{if(i===sizes.length){if(tot>=dose-0.01&&(!best||tot<best.tot||(tot===best.tot&&cnt.reduce((a,b)=>a+b,0)<best.n)))best={tot,cnt:[...cnt],n:cnt.reduce((a,b)=>a+b,0)};return}
+    for(let k=0;k<=max;k++){cnt[i]=k;rec(i+1,left,cnt,tot+k*sizes[i]);if(tot+k*sizes[i]>=dose)break}};
+  rec(0,dose,[],0);return best?sizes.map((s,i)=>best.cnt[i]?`${s} mg ×${best.cnt[i]}`:'').filter(Boolean).join(' + ')+` (共 ${best.tot} mg)`:''}
+function ctCalc(){
+  const v=id=>parseFloat($(id).value);const H=v('ct-h'),W=v('ct-w'),A=v('ct-age'),S=v('ct-scr'),f=$('ct-sex').value==='f',dx=$('ct-dx').value;
+  if(!(H>0&&W>0&&A>=0&&S>0)){$('ct-out').innerHTML='<p class="note">請輸入完整數值。</p>';return}
+  const bsa=Math.sqrt(H*W/3600),crcl=(140-A)*W/(72*S)*(f?0.85:1);
+  const flu=dx==='all'?30:25,fd=dx==='all'?4:3,cy=dx==='all'?500:250,cd=dx==='all'?2:3;
+  const warn=crcl<30?'<span class="warn">CrCl &lt;30：不宜使用 fludarabine，須與醫師討論替代 LDC</span>':crcl<60?'<span class="warn">CrCl &lt;60：考慮 Flu/Cy 減量並延長 LDC 至輸注間隔 (依仿單/院內規範)</span>':'腎功能無須調整';
+  const toc=W<30?12*W:Math.min(8*W,800);
+  const row=(a,b,c)=>`<tr><td><b>${a}</b></td><td>${b}</td><td>${c||''}</td></tr>`;
+  $('ct-out').innerHTML=`<p><b>BSA</b> ${bsa.toFixed(2)} m² (Mosteller)　<b>CrCl</b> ${r0(crcl)} mL/min — ${warn}</p>
+  <div class="tw"><table class="stack"><thead><tr><th>藥品</th><th>每次劑量</th><th>院內規格參考</th></tr></thead><tbody>
+  ${row('Fludarabine',`${flu} mg/m² → <b>${r1(flu*bsa)} mg</b> QD ×${fd} 天 (總 ${r1(flu*bsa*fd)} mg)`,'50 mg/vial IFLUD5')}
+  ${row('Cyclophosphamide',`${cy} mg/m² → <b>${r0(cy*bsa)} mg</b> QD ×${cd} 天`,'500 mg/vial ICYCL0')}
+  ${dx==='all'?row('替代：Cytarabine + Etoposide',`Ara-C 500 mg/m² → <b>${r0(500*bsa)} mg</b> ×2 天；VP16 150 mg/m² → <b>${r0(150*bsa)} mg</b> ×3 天`,'ICYTA5 500 mg；IETOP1 100 mg'):row('替代：Bendamustine',`90 mg/m² → <b>${r0(90*bsa)} mg</b> ×2 天`,'100 mg/vial IBEND1')}
+  ${row('Tocilizumab (CRS)',`${W<30?'12 mg/kg (&lt;30 kg)':'8 mg/kg，上限 800 mg'} → <b>${r0(toc)} mg</b> IV；q8h 可重複，24 h ≤3 劑、總 ≤4 劑`,'IV 組合：'+vials(toc,[200,80]))}
+  ${row('Dexamethasone (CRS/ICANS)',W<40?`兒童 0.5 mg/kg → <b>${r1(0.5*W)} mg</b>/dose`:'成人 10 mg q6h (CRS 3–4 級可 20 mg q6h)','5 mg/mL IDEXA5')}
+  ${row('Methylprednisolone pulse',W<40?`兒童 30 mg/kg → <b>${r0(Math.min(30*W,1000))} mg</b>/day ×3 天`:'1,000 mg/day ×3 天 → 250 → 125 → 60 mg q12h 各 2 天','500 mg IMETY5、40 mg IMETH4')}
+  ${row('Rasburicase',`預防：${W<40?`兒童 0.2 mg/kg → <b>${r1(0.2*W)} mg</b>`:'成人固定 <b>3 mg</b>'}；治療：0.2 mg/kg/day → <b>${r1(0.2*W)} mg</b> ×3–7 天`,'1.5 mg/vial IRASB1 (治療劑量約 '+Math.ceil(0.2*W/1.5)+' 支)')}
+  ${row('Filgrastim (G-CSF)',`5 µg/kg → <b>${r0(5*W)} µg</b> SC QD`,'300 µg IFILG0、150 µg IFILG1')}
+  ${row('Etoposide (IEC-HS)',`75 mg/m² → <b>${r0(75*bsa)} mg</b> D1 (必要時 D4、D7)`,'100 mg/vial IETOP1')}
+  ${row('Anakinra (IEC-HS)',W<40?`兒童 5–7 mg/kg/day → <b>${r0(5*W)}–${r0(7*W)} mg</b>/day 分 q8–12h`:`成人 100–200 mg/day 分 q6–12h；或 1 mg/kg q6h → <b>${r0(W)} mg</b> q6h`,'100 mg IANAK1')}
+  ${row('Emapalumab',`起始 1 mg/kg → <b>${r1(W)} mg</b>`,'非院內')}
+  </tbody></table></div>`;
+}
+function hxCalc(){
+  const v=id=>parseFloat($(id).value);const p=v('hx-plt'),a=v('hx-anc'),hb=v('hx-hb'),c=v('hx-crp'),fe=v('hx-fer');
+  if([p,a,hb,c,fe].some(isNaN)){$('hx-out').innerHTML='';return}
+  const s=(p>175000?0:p>=75000?1:2)+(a>1200?0:1)+(hb>9?0:1)+(c<3?0:1)+(fe<650?0:fe<=2000?1:2);
+  $('hx-out').innerHTML=`<b>CAR-HEMATOTOX = ${s} 分</b><br><span class="risk ${s>=2?'hi':'lo'}">${s>=2?'高風險：考慮 D+2 預防性 G-CSF、抗黴菌預防，必要時 LDC 前骨髓檢查':'低風險：不建議常規感染預防；嗜中性低下持續時才給治療性 G-CSF'}</span>`;
+}
+document.addEventListener('input',e=>{if(e.target.closest('#ctcalc'))ctCalc();if(e.target.id&&e.target.id.startsWith('hx-'))hxCalc()});
+document.addEventListener('change',e=>{if(e.target.closest('#ctcalc'))ctCalc()});
+document.addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if(g){const t=$(g.dataset.goto);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})}});
 fetch('data.json').then(r=>r.json()).then(j=>{D=j.D;P=j.P;C=j.C;R=j.R;for(const k in D)HAY[k]=hay(k);
+  {const s=$('v-cart');s.innerHTML=s.innerHTML.replace(/\{(\w+)\}/g,(m,k)=>D[k]?chip(k):k);ctCalc();hxCalc();}
   const np=Object.values(P).reduce((a,b)=>a+b.length,0);
   $('stat').textContent=`收錄 ${Object.keys(D).length} 種藥品 (院內 ${Object.keys(P).length} 種成分、${np} 個品項；非院內 ${Object.keys(D).length-Object.keys(P).length} 種)，${C.length} 種癌別。`;
   route();}).catch(()=>{$('sheet').innerHTML='<p>資料載入失敗，請重新整理頁面。</p>';route()});
