@@ -123,6 +123,10 @@ tr:last-child td{border-bottom:0}
 .out .warn{color:var(--red);font-weight:600}
 .risk{display:inline-block;font-weight:700;padding:4px 12px;border-radius:8px;margin-top:8px}
 .risk.lo{background:var(--bluebg);color:var(--blue)}.risk.hi{background:var(--redbg);color:var(--red)}
+.cmp{display:inline-block;font-weight:700;font-size:13px;padding:2px 10px;border-radius:6px;white-space:nowrap}
+.cmp.cold{background:var(--bluebg);color:var(--blue)}.cmp.hot{background:var(--redbg);color:var(--red)}
+.ant{font:inherit;font-weight:600;color:var(--blue);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer;text-align:left}
+#v-extravasation h3,#v-extravasation .box{scroll-margin-top:150px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -468,6 +472,63 @@ tr:last-child td{border-bottom:0}
       <li><b>通報與記錄</b>：藥名、濃度、估計外滲量、時間、處置；告知醫師並衛教病人。</li>
       <li><b>追蹤</b>：24 h、48 h、1 週、之後依需要；持續疼痛、潰瘍或壞死 (vesicant 外滲常於 1–4 週後出現) 照會整形外科。</li>
     </ol>
+    <h3 id="fx-femh">院內化學治療藥物外滲處理一覽表</h3>
+    <p class="note">出處：femh2025103 (化學治療藥物外滲處理一覽表，FEMH 2025.01.21)。冷/熱敷皆為<b>每次 20 分鐘、1 天 4 次、持續 1 天</b>；有解毒劑者於冷/熱敷外另行給予。院內處置以此表為準。</p>
+    <div class="search" style="max-width:360px;margin:8px 0 10px"><input id="fx-q" type="search" placeholder="篩選藥名或商品名…" aria-label="篩選外滲一覽表"></div>
+    <div class="tw"><table class="stack" id="fx-tbl"><thead><tr><th>藥品</th><th>冷/熱敷</th><th>解毒劑 / 處置</th><th>注意事項</th></tr></thead><tbody>
+<tr data-s="arsenic-trioxide (asadin)"><td><b>Arsenic-Trioxide</b><br><span class=note>Asadin</span></td><td><span class="cmp cold">冷敷</span></td><td>—</td><td></td></tr>
+<tr data-s="asparaginase (oncoginase)"><td><b>Asparaginase</b><br><span class=note>Oncoginase</span></td><td><span class="cmp cold">冷敷</span></td><td>—</td><td></td></tr>
+<tr data-s="bendamustine (innomustine)"><td><b>Bendamustine</b><br><span class=note>Innomustine</span></td><td><span class="cmp cold">冷敷</span></td><td><button type="button" data-goto="fx-sts" class="ant">1/6 M Sodium thiosulfate</button></td><td></td></tr>
+<tr data-s="bleomycin (bleocin)"><td><b>Bleomycin</b><br><span class=note>Bleocin</span></td><td><span class="cmp cold">冷敷</span></td><td>—</td><td></td></tr>
+<tr data-s="bortezomib (velcade)"><td><b>Bortezomib</b><br><span class=note>Velcade</span></td><td><span class="cmp cold">冷敷</span></td><td>—</td><td></td></tr>
+<tr data-s="cabazitaxel (javtana)"><td><b>Cabazitaxel</b><br><span class=note>Javtana</span></td><td><span class="cmp cold">冷敷</span></td><td>—</td><td></td></tr>
+<tr data-s="carboplatin (kemocarb)"><td><b>Carboplatin</b><br><span class=note>Kemocarb</span></td><td><span class="cmp cold">冷敷</span></td><td><button type="button" data-goto="fx-sts" class="ant">1/6 M Sodium thiosulfate</button></td><td></td></tr>
+<tr data-s="carfilzomib (kyprolis)"><td><b>Carfilzomib</b><br><span class=note>Kyprolis</span></td><td><span class="cmp cold">冷敷</span></td><td>—</td><td></td></tr>
+<tr data-s="carmustine (bicnu)"><td><b>Carmustine</b><br><span class=note>BiCNU</span></td><td><span class="cmp cold">冷敷</span></td><td><button type="button" data-goto="fx-sts" class="ant">1/6 M Sodium thiosulfate</button></td><td></td></tr>
+<tr data-s="cisplatin (kemoplat)"><td><b>Cisplatin</b><br><span class=note>Kemoplat</span></td><td><span class="cmp cold">冷敷</span></td><td><button type="button" data-goto="fx-sts" class="ant">1/6 M Sodium thiosulfate</button></td><td></td></tr>
+<tr data-s="cladribine (leustatin)"><td><b>Cladribine</b><br><span class=note>Leustatin</span></td><td><span class="cmp cold">冷敷</span></td><td>—</td><td></td></tr>
+<tr data-s="clofarabine (evoltra)"><td><b>Clofarabine</b><br><span class=note>Evoltra</span></td><td><span class="cmp cold">冷敷</span></td><td>—</td><td></td></tr>
+<tr data-s="cyclophosphamide (endoxan)"><td><b>Cyclophosphamide</b><br><span class=note>Endoxan</span></td><td><span class="cmp cold">冷敷</span></td><td><button type="button" data-goto="fx-sts" class="ant">1/6 M Sodium thiosulfate</button></td><td></td></tr>
+<tr data-s="cytarabine (cytosar)"><td><b>Cytarabine</b><br><span class=note>Cytosar</span></td><td><span class="cmp cold">冷敷</span></td><td>—</td><td></td></tr>
+<tr data-s="dacarbazine (dtic)"><td><b>Dacarbazine</b><br><span class=note>DTIC</span></td><td><span class="cmp cold">冷敷</span></td><td><button type="button" data-goto="fx-sts" class="ant">1/6 M Sodium thiosulfate</button></td><td></td></tr>
+<tr data-s="dactinomycin (dactilon)"><td><b>Dactinomycin</b><br><span class=note>Dactilon</span></td><td><span class="cmp cold">冷敷</span></td><td><button type="button" data-goto="fx-dmso" class="ant">DMSO</button></td><td></td></tr>
+<tr data-s="docetaxel (taxotere)"><td><b>Docetaxel</b><br><span class=note>Taxotere</span></td><td><span class="cmp hot">熱敷</span></td><td><button type="button" data-goto="fx-hya" class="ant">Hyaluronidase</button></td><td></td></tr>
+<tr data-s="doxorubicin (doxor、adriamycin、adriblastina)"><td><b>Doxorubicin</b><br><span class=note>Doxor、Adriamycin、Adriblastina</span></td><td><span class="cmp cold">冷敷</span></td><td><button type="button" data-goto="fx-dex" class="ant">Dexrazoxane</button><br><button type="button" data-goto="fx-dmso" class="ant">DMSO</button> (Dexrazoxane 無法使用或已超過 6 小時)</td><td>肝功能不全的病人，不建議使用。</td></tr>
+<tr data-s="doxorubicin-liposome (lipo-dox)"><td><b>Doxorubicin-liposome</b><br><span class=note>Lipo-Dox</span></td><td><span class="cmp cold">冷敷</span></td><td>—</td><td></td></tr>
+<tr data-s="epirubicin (epicin、pharmorubicin)"><td><b>Epirubicin</b><br><span class=note>Epicin、Pharmorubicin</span></td><td><span class="cmp cold">冷敷</span></td><td><button type="button" data-goto="fx-dex" class="ant">Dexrazoxane</button><br><button type="button" data-goto="fx-dmso" class="ant">DMSO</button> (Dexrazoxane 無法使用或已超過 6 小時)</td><td>肝功能不全病人，不建議使用。</td></tr>
+<tr data-s="eribulin (halaven)"><td><b>Eribulin</b><br><span class=note>Halaven</span></td><td><span class="cmp cold">冷敷</span></td><td>—</td><td></td></tr>
+<tr data-s="etoposide (fytosid、vepesid)"><td><b>Etoposide</b><br><span class=note>Fytosid、Vepesid</span></td><td><span class="cmp hot">熱敷</span></td><td><button type="button" data-goto="fx-hya" class="ant">Hyaluronidase</button></td><td></td></tr>
+<tr data-s="fludarabine (fludara)"><td><b>Fludarabine</b><br><span class=note>Fludara</span></td><td><span class="cmp cold">冷敷</span></td><td>—</td><td></td></tr>
+<tr data-s="fluorouracil (5-fu)"><td><b>Fluorouracil</b><br><span class=note>5-FU</span></td><td><span class="cmp cold">冷敷</span></td><td><button type="button" data-goto="fx-dmso" class="ant">DMSO</button></td><td></td></tr>
+<tr data-s="gemcitabine (gemmis、gemzar)"><td><b>Gemcitabine</b><br><span class=note>Gemmis、Gemzar</span></td><td><span class="cmp cold">冷敷</span></td><td>—</td><td></td></tr>
+<tr data-s="idarubicin (zavedos)"><td><b>Idarubicin</b><br><span class=note>Zavedos</span></td><td><span class="cmp cold">冷敷</span></td><td><button type="button" data-goto="fx-dex" class="ant">Dexrazoxane</button><br><button type="button" data-goto="fx-dmso" class="ant">DMSO</button> (Dexrazoxane 無法使用或已超過 6 小時)</td><td>肝功能不全病人，不建議使用。</td></tr>
+<tr data-s="ifosfamide (holoxan)"><td><b>Ifosfamide</b><br><span class=note>Holoxan</span></td><td><span class="cmp cold">冷敷</span></td><td><button type="button" data-goto="fx-dmso" class="ant">DMSO</button></td><td></td></tr>
+<tr data-s="irinotecan (irino、campto)"><td><b>Irinotecan</b><br><span class=note>Irino、Campto</span></td><td><span class="cmp cold">冷敷</span></td><td>—</td><td></td></tr>
+<tr data-s="irinotecan-liposome (onivyde)"><td><b>Irinotecan-liposome</b><br><span class=note>Onivyde</span></td><td><span class="cmp cold">冷敷</span></td><td>—</td><td></td></tr>
+<tr data-s="ixabepilone (ixempra)"><td><b>Ixabepilone</b><br><span class=note>Ixempra</span></td><td><span class="cmp cold">冷敷</span></td><td>—</td><td></td></tr>
+<tr data-s="melphalan (alkeran)"><td><b>Melphalan</b><br><span class=note>Alkeran</span></td><td><span class="cmp cold">冷敷</span></td><td>—</td><td></td></tr>
+<tr data-s="methotrexate (mtx)"><td><b>Methotrexate</b><br><span class=note>MTX</span></td><td><span class="cmp cold">冷敷</span></td><td>—</td><td></td></tr>
+<tr data-s="mitomycin (mitonco)"><td><b>Mitomycin</b><br><span class=note>Mitonco</span></td><td><span class="cmp cold">冷敷</span></td><td><button type="button" data-goto="fx-dmso" class="ant">DMSO</button></td><td></td></tr>
+<tr data-s="mitoxantrone (novantrone)"><td><b>Mitoxantrone</b><br><span class=note>Novantrone</span></td><td><span class="cmp cold">冷敷</span></td><td><button type="button" data-goto="fx-dmso" class="ant">DMSO</button></td><td></td></tr>
+<tr data-s="oxaliplatin (oxalip、eloxatin)"><td><b>Oxaliplatin</b><br><span class=note>Oxalip、Eloxatin</span></td><td><span class="cmp hot">熱敷</span></td><td><button type="button" data-goto="fx-sts" class="ant">1/6 M Sodium thiosulfate</button></td><td>在低溫環境下，可能會誘發或加重Oxaliplatin的急性神經病變症狀；Dexamethasone 8mg靜脈注射或口服，每天2次，連續14天。</td></tr>
+<tr data-s="paclitaxel (phyxol、taxol)"><td><b>Paclitaxel</b><br><span class=note>Phyxol、Taxol</span></td><td><span class="cmp hot">熱敷</span></td><td><button type="button" data-goto="fx-hya" class="ant">Hyaluronidase</button></td><td></td></tr>
+<tr data-s="paclitaxel+albumin (abraxane)"><td><b>Paclitaxel+Albumin</b><br><span class=note>Abraxane</span></td><td><span class="cmp cold">冷敷</span></td><td>—</td><td></td></tr>
+<tr data-s="pemetrexed (pexeda、alimta )"><td><b>Pemetrexed</b><br><span class=note>Pexeda、Alimta </span></td><td><span class="cmp cold">冷敷</span></td><td>—</td><td></td></tr>
+<tr data-s="pralatrexate (folotyn)"><td><b>Pralatrexate</b><br><span class=note>Folotyn</span></td><td><span class="cmp cold">冷敷</span></td><td>—</td><td></td></tr>
+<tr data-s="thiotepa (tepadina)"><td><b>Thiotepa</b><br><span class=note>Tepadina</span></td><td><span class="cmp cold">冷敷</span></td><td>—</td><td></td></tr>
+<tr data-s="topotecan (hycamtin)"><td><b>Topotecan</b><br><span class=note>Hycamtin</span></td><td><span class="cmp cold">冷敷</span></td><td>—</td><td></td></tr>
+<tr data-s="trabectedin (yondelis)"><td><b>Trabectedin</b><br><span class=note>Yondelis</span></td><td><span class="cmp cold">冷敷</span></td><td>—</td><td></td></tr>
+<tr data-s="vinblastine"><td><b>Vinblastine</b></td><td><span class="cmp hot">熱敷</span></td><td><button type="button" data-goto="fx-hya" class="ant">Hyaluronidase</button></td><td>不建議用Hydrocortisone治療，會增加此類化療藥品的皮膚毒性。</td></tr>
+<tr data-s="vincristine (oncovin)"><td><b>Vincristine</b><br><span class=note>Oncovin</span></td><td><span class="cmp hot">熱敷</span></td><td><button type="button" data-goto="fx-hya" class="ant">Hyaluronidase</button></td><td>不建議用Hydrocortisone治療，會增加此類化療藥品的皮膚毒性。</td></tr>
+<tr data-s="vinorelbine (navelbine)"><td><b>Vinorelbine</b><br><span class=note>Navelbine</span></td><td><span class="cmp hot">熱敷</span></td><td><button type="button" data-goto="fx-hya" class="ant">Hyaluronidase</button></td><td>不建議用Hydrocortisone治療，會增加此類化療藥品的皮膚毒性。</td></tr>
+    </tbody></table></div>
+    <h4 style="margin:20px 0 8px;font-size:17px">解毒劑用法 (femh2025103)</h4>
+    <div class="grid2">
+      <div class="box" id="fx-sts"><h4>1/6 M Sodium thiosulfate (約 4%)</h4><p>給予 1 次劑量/治療，<b>皮下注射 2–5 mL</b> 於外滲部位 (可在注射後持續冷敷 6–12 小時)。</p><ul><li>使用 ≦25 號針頭注射</li><li>配製：① 10% Sodium thiosulfate 4 mL + 注射用水 6 mL；② 25% Sodium thiosulfate 1.6 mL + 注射用水 8.4 mL</li></ul><p class="note">適用：Bendamustine、Carboplatin、Carmustine、Cisplatin、Cyclophosphamide、Dacarbazine、Oxaliplatin</p></div>
+      <div class="box" id="fx-dex"><h4>Dexrazoxane</h4><p><b>必須在 6 小時內給藥</b>，IVF 1–2 小時，連續 3 天：D1 1000 mg/m² (Max 2000 mg) → 24 小時後 D2 1000 mg/m² (Max 2000 mg) → 48 小時後 D3 500 mg/m² (Max 1000 mg)。每次給藥前需停止冷敷至少 15 分鐘。</p><ul><li>不可併用 DMSO (會降低 Dexrazoxane 療效)</li><li>Ccr &lt;40 mL/min 劑量減少 50%</li><li>肝功能不全不建議使用</li></ul><p class="note">適用：Doxorubicin、Epirubicin、Idarubicin</p></div>
+      <div class="box" id="fx-dmso"><h4>DMSO (Dimethyl sulfoxide)</h4><p>將 2–5 mL DMSO 滴在無菌紗布上，局部塗抹於外滲部位並<b>自然風乾 (勿覆蓋)</b>，每 8 小時 1 次，持續 7 天。</p><ul><li>DMSO 50%–99% 都可用</li><li>塗抹後覆蓋可能導致起泡</li><li>Anthracyclines：僅在 Dexrazoxane 無法使用或無法於 6 小時內注射時改用</li></ul><p class="note">適用：Dactinomycin、Fluorouracil、Ifosfamide、Mitomycin、Mitoxantrone；Doxorubicin、Epirubicin、Idarubicin (替代)</p></div>
+      <div class="box" id="fx-hya"><h4>Hyaluronidase</h4><p>給予 1 次劑量/治療，於外滲部位周圍/外環，將 <b>1 mL (150 unit)</b> 分 5 個不同點皮下注射，每點 0.2 mL (兒科可改以 1 mL = 15 unit)。</p><ul><li>使用 ≦25 號針頭 (兒科可用 27–30 號)</li><li>15 unit/mL 配製：150 unit/mL Hyaluronidase 0.1 mL + NS 0.9 mL</li><li>Vinca alkaloids 不建議用 hydrocortisone (增加皮膚毒性)</li></ul><p class="note">適用：Docetaxel、Etoposide、Paclitaxel、Vinblastine、Vincristine、Vinorelbine</p></div>
+    </div>
     <h3>依外滲分類</h3>
     <div class="tw"><table class="stack"><thead><tr><th>分類</th><th>定義</th><th>代表藥品</th></tr></thead><tbody>
       <tr><td class="vcol">Vesicant 起泡劑 (DNA-binding)</td><td>與 DNA 結合，藥物持續殘留組織、反覆傷害，可致壞死潰瘍</td><td>Doxorubicin、Epirubicin、Idarubicin、Daunorubicin、Mitoxantrone、Mitomycin、Dactinomycin、Mechlorethamine、Trabectedin、Carmustine (高濃度)</td></tr>
@@ -621,6 +682,7 @@ function hxCalc(){
 }
 document.addEventListener('input',e=>{if(e.target.closest('#ctcalc'))ctCalc();if(e.target.id&&e.target.id.startsWith('hx-'))hxCalc()});
 document.addEventListener('change',e=>{if(e.target.closest('#ctcalc'))ctCalc()});
+document.addEventListener('input',e=>{if(e.target.id==='fx-q'){const q=e.target.value.trim().toLowerCase();document.querySelectorAll('#fx-tbl tbody tr').forEach(r=>r.hidden=!!q&&!r.dataset.s.includes(q))}});
 document.addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if(g){const t=$(g.dataset.goto);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})}});
 fetch('data.json').then(r=>r.json()).then(j=>{D=j.D;P=j.P;C=j.C;R=j.R;for(const k in D)HAY[k]=hay(k);
   {const s=$('v-cart');s.innerHTML=s.innerHTML.replace(/\{(\w+)\}/g,(m,k)=>D[k]?chip(k):k);ctCalc();hxCalc();}
