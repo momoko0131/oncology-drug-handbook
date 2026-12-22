@@ -26,7 +26,7 @@ h1{font-size:clamp(26px,3.4vw,38px);line-height:1.08;letter-spacing:-.02em;margi
 .search{flex:1 1 280px;max-width:420px}
 .search input{width:100%;font:16px/1.4 inherit;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink)}
 .search input:focus,button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-nav.tabs{display:flex;gap:4px;margin-top:14px;overflow-x:auto}
+nav.tabs{display:flex;gap:4px;overflow-x:auto}
 nav.tabs a{flex:none;padding:10px 16px;text-decoration:none;color:var(--mute);font-weight:600;border-bottom:3px solid transparent;font-size:15px}
 nav.tabs a.on{color:var(--ink);border-color:var(--blue)}
 main{padding:0 max(4vw,16px) 60px}
@@ -127,6 +127,14 @@ tr:last-child td{border-bottom:0}
 .cmp.cold{background:var(--bluebg);color:var(--blue)}.cmp.hot{background:var(--redbg);color:var(--red)}
 .ant{font:inherit;font-weight:600;color:var(--blue);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer;text-align:left}
 #v-extravasation h3,#v-extravasation .box{scroll-margin-top:150px}
+.hs{position:relative}
+header .hs{margin-top:14px}
+.hs-btn{position:absolute;top:0;bottom:0;z-index:2;display:flex;align-items:center;border:0;padding:0 2px;font:700 13px/1 Inter,"Noto Sans TC",sans-serif;color:var(--blue);white-space:nowrap;cursor:pointer}
+.hs-btn[hidden]{display:none}
+.hs-l{left:0;padding-right:28px;background:linear-gradient(to left,transparent,var(--bg) 26px)}
+.hs-r{right:0;padding-left:28px;background:linear-gradient(to right,transparent,var(--bg) 26px)}
+.hs-idx .hs-btn{bottom:9px}
+@media(min-width:861px){.hs-idx{display:contents}.hs-idx .hs-btn{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -139,7 +147,7 @@ tr:last-child td{border-bottom:0}
     </div>
     <div class="search"><input id="q" type="search" placeholder="搜尋藥名、商品名、代碼或癌別…" aria-label="搜尋"></div>
   </div>
-  <nav class="tabs" aria-label="章節">
+  <div class="hs"><button class="hs-btn hs-l" type="button" aria-label="向左看更多選項" hidden>‹ 更多</button><nav class="tabs" aria-label="章節">
     <a href="#cancer" data-v="cancer">癌別治療</a>
     <a href="#drugs" data-v="drugs">藥品索引</a>
     <a href="#calc" data-v="calc">劑量計算器</a>
@@ -147,12 +155,12 @@ tr:last-child td{border-bottom:0}
     <a href="#cart" data-v="cart">CAR-T 治療</a>
     <a href="#extravasation" data-v="extravasation">外滲處理</a>
     <a href="#about" data-v="about">資料說明</a>
-  </nav>
+  </nav><button class="hs-btn hs-r" type="button" aria-label="向右看更多選項" hidden>更多 ›</button></div>
 </header>
 <main>
   <section class="view" id="v-cancer">
     <div class="legend"><span><span class="chip" tabindex="-1">院內品項</span></span><span><span class="chip out" tabindex="-1">藥名</span> 非院內品項</span><span>標籤依 NCCN 治療線別整理；台灣健保給付條件可能不同，請點藥品查看給付規定</span></div>
-    <div class="wrap"><aside class="idx" id="idx"></aside><article class="sheet" id="sheet"></article></div>
+    <div class="wrap"><div class="hs hs-idx"><button class="hs-btn hs-l" type="button" aria-label="向左看更多選項" hidden>‹ 更多</button><aside class="idx" id="idx"></aside><button class="hs-btn hs-r" type="button" aria-label="向右看更多選項" hidden>更多 ›</button></div><article class="sheet" id="sheet"></article></div>
   </section>
   <section class="view" id="v-drugs">
     <div class="filters" id="flt">
@@ -645,6 +653,17 @@ $('xbtn').addEventListener('click',()=>$('dlg').close());
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
 $('q').addEventListener('input',()=>{if(location.hash!=='#drugs')location.hash='drugs';else renderList()});
 window.addEventListener('hashchange',route);
+/* 可左右滑動的工具列：還有選項沒顯示時，在該側出現「更多」 */
+document.querySelectorAll('.hs').forEach(w=>{
+  const el=w.querySelector('nav,aside'),l=w.querySelector('.hs-l'),r=w.querySelector('.hs-r');
+  const upd=()=>{l.hidden=el.scrollLeft<=4;r.hidden=el.scrollLeft+el.clientWidth>=el.scrollWidth-4};
+  const go=d=>el.scrollBy({left:d*el.clientWidth*.7,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  l.addEventListener('click',()=>go(-1));r.addEventListener('click',()=>go(1));
+  el.addEventListener('scroll',upd,{passive:true});
+  new ResizeObserver(upd).observe(el);new MutationObserver(upd).observe(el,{childList:true});
+  if(document.fonts)document.fonts.ready.then(upd);
+  upd();
+});
 
 const r1=x=>Math.round(x*10)/10,r0=x=>Math.round(x);
 function vials(dose,sizes){/* smallest total >= dose using given vial sizes */let best=null;const max=Math.ceil(dose/Math.min(...sizes))+1;
