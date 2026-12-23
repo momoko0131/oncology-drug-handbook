@@ -53,6 +53,8 @@ main{padding:0 max(4vw,16px) 60px}
 .chip:hover{filter:brightness(.95)}
 .badge{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;margin-right:6px;white-space:nowrap}
 .b-in{background:var(--bluebg);color:var(--blue)}.b-out{border:1px dashed var(--mute);color:var(--mute)}
+.em{list-style:none;margin:0;padding:0}.em li{margin:0 0 4px}.em .badge{white-space:normal}.em-src{font-size:12px;color:var(--mute);margin:2px 0 0}
+#emf{font:inherit;font-size:14px;max-width:100%;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink)}
 .b-V{background:var(--redbg);color:var(--red)}.b-I{background:var(--amberbg);color:var(--amber)}.b-N{background:var(--soft);color:var(--mute)}
 .b-warn{background:var(--amberbg);color:var(--amber)}
 .note{font-size:14px;color:var(--mute)}
@@ -169,6 +171,7 @@ header .hs{margin-top:14px}
     <div class="filters cats" id="cat">
       <button data-c="all" class="on">所有類別</button><button data-c="CH">細胞毒性化療</button><button data-c="H">賀爾蒙治療</button><button data-c="SM">小分子標靶</button><button data-c="AB">抗體 / ADC / 雙特異性</button><button data-c="IO">免疫 / 細胞 / 放射</button><button data-c="O">其他 (支持性、解毒劑)</button>
     </div>
+    <div class="filters"><label for="emf" class="note" style="align-self:center;margin:0">致吐性 (NCCN)</label><select id="emf"><option value="all">全部</option><option value="H">高度 (&gt;90%)</option><option value="M">中度 (&gt;30–90%)</option><option value="L">低度 (10–30%)</option><option value="N">極低 (&lt;10%)</option><option value="OP">口服 中至高度：需預防性止吐</option><option value="OR">口服 中至高度：先需要時給藥 (PRN)</option><option value="OL">口服 極低至低度 (&lt;30%)</option><option value="none">NCCN 未列入</option></select></div>
     <p class="count" id="cnt"></p>
     <div id="list"></div>
   </section>
@@ -578,6 +581,7 @@ header .hs{margin-top:14px}
       <li><b>健保給付</b>：連結至健保署「藥品給付規定」(第 9 節抗癌瘤藥物請於頁面內查閱)。</li>
       <li><b>治療線別</b>：涵蓋 NCCN「Treatment by Cancer Type」全部 69 份指引 (2026-12-13 查閱之版本，各癌別頁首標示版本號；B 細胞淋巴瘤拆為 DLBCL、FL、MCL、MZL、Burkitt，APL 自 AML 獨立列出)。內容依 NCCN 指引、2026 NCCN 年會更新重點與關鍵臨床試驗整理一線、二線及後線方案重點，非完整列表；建議類別 (category) 與首選 (preferred) 細節請以 NCCN 原文與院內化療處方集為準。</li>
       <li><b>依 NCCN 全文逐頁核對 (2026-12-13)</b>：非小細胞肺癌、小細胞肺癌、乳癌、結腸癌、食道/食道胃交界癌、頭頸癌、攝護腺癌、AML/APL、多發性骨髓瘤；這些癌別已標示首選、其他建議、特定情況與 category，相關藥品劑量卡同步更新，並補齊三線與後線治療；NCCN 不細分線別者標示為「後續」(後續治療不分線別)。</li>
+      <li><b>致吐性</b>：依 NCCN Guidelines® Antiemesis Version 2.2026 (2026-06-24) 成人注射、口服與放射製劑分級；百分比為未使用預防性止吐藥時的嘔吐發生率。合併療法以致吐性最高的藥品為準。未列入的藥品標示「未列入」，支持性用藥不標示。</li>
       <li><b>劑量</b>：列出常用標準劑量；較少用或適應症多變的藥品標示「見仿單」。所有劑量請以仿單與醫囑為準，腎肝功能調整請查仿單。</li>
     </ul>
     <p class="note" id="stat"></p>
@@ -589,6 +593,10 @@ header .hs{margin-top:14px}
 const NHI='https://www.nhi.gov.tw/ch/cp-13108-67ddf-2508-1.html';
 const SHORT={s1:'S-1',tdxd:'T-DXd',tdm1:'T-DM1',nabpaclitaxel:'nab-Paclitaxel',pld:'PLD',nalirinotecan:'nal-IRI',ftd_tpi:'Trifluridine/tipiracil',uft:'UFT',atra:'ATRA',ato:'ATO',oral_azacitidine:'口服 Azacitidine',datodxd:'Dato-DXd',phesgo:'Phesgo (SC)',cpx351:'CPX-351',cart_other:'CD19 CAR-T',bcma_cart:'BCMA CAR-T',relatlimab:'Nivolumab/relatlimab',lu177psma:'Lu-177 PSMA',lu177dotatate:'Lu-177 dotatate',ra223:'Radium-223',netupitant:'NEPA',fluorouracil:'5-FU',cytarabine:'Cytarabine',mercaptopurine:'6-MP',carmustine:'Carmustine',dacarbazine:'Dacarbazine',tisagenlecleucel:'Tisagenlecleucel',zoledronic:'Zoledronic acid',denosumab:'Denosumab',medroxyprogesterone:'Medroxyprogesterone',cabozantinib:'Cabozantinib',everolimus:'Everolimus',azacitidine:'Azacitidine',tar200:'TAR-200',nogapendekin:'N-803',nabsirolimus:'nab-Sirolimus',eflornithine:'DFMO',avutometinib:'Avutometinib',axicabtagene:'Axi-cel',lisocabtagene:'Liso-cel',brexucabtagene:'Brexu-cel',obecabtagene:'Obe-cel',ciltacabtagene:'Cilta-cel',anakinra:'Anakinra',emapalumab:'Emapalumab'};
 const EXT={V:'Vesicant',I:'Irritant',N:'Non-vesicant'};
+/* 致吐性分級：[完整名稱, 清單短標, 顏色] */
+const EM={H:['高度致吐 (>90%)','高致吐','V'],M:['中度致吐 (>30–90%)','中致吐','I'],L:['低度致吐 (10–30%)','低致吐','N'],N:['極低致吐 (<10%)','極低致吐','N'],OP:['口服 中至高度致吐 (≥30%)：需預防性止吐','口服中至高致吐','I'],OR:['口服 中至高度致吐 (≥30%)：先需要時給藥 (PRN)','口服中至高致吐','I'],OL:['口服 極低至低度致吐 (<30%)','口服低致吐','N']};
+const emet=d=>!d.e?'':`<dt>致吐性</dt><dd>${d.e.length?`<ul class="em">${d.e.map(([l,t])=>`<li><span class="badge b-${EM[l][2]}">${esc(EM[l][0])}</span>${esc(t)}</li>`).join('')}</ul>`:'NCCN 止吐指引未列入此藥，請查仿單'}<p class="em-src">NCCN Antiemesis V2.2026</p></dd>`;
+const emShort=d=>{if(!d.e||!d.e.length)return '';const u=[...new Set(d.e.map(x=>x[0]))];return `<span class="badge b-${EM[u[0]][2]}">${EM[u[0]][1]}${u.length>1?' (依劑量/途徑)':''}</span>`};
 const LAB1=['一線'],LAB2=['二線','三線','四線','後線','後續','二線以後','二/三線','四線以後','2–4 線','一線/二線','鉑敏感','鉑抗性'];
 const NCCN='https://www.nccn.org/guidelines/category_1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -606,7 +614,7 @@ function card(k){
   return `<div class="dcard">
   <div>${ps.length?'<span class="badge b-in">院內品項</span>':'<span class="badge b-out">非院內品項</span>'}${EXT[d.x]?`<span class="badge b-${d.x}">${EXT[d.x]}</span>`:''}<span class="badge b-N">${(CATS.find(x=>x[0]===d.t)||['',''])[1]}</span><span class="note">${esc(d.c)}</span></div>
   ${prods}
-  <dl><dt>常用劑量</dt><dd>${esc(d.d)}</dd><dt>重點副作用</dt><dd>${esc(d.a)}</dd>${d.o?`<dt>備註</dt><dd>${esc(d.o)}</dd>`:''}${cs?`<dt>相關癌別</dt><dd>${cs}</dd>`:''}</dl>
+  <dl><dt>常用劑量</dt><dd>${esc(d.d)}</dd><dt>重點副作用</dt><dd>${esc(d.a)}</dd>${emet(d)}${d.o?`<dt>備註</dt><dd>${esc(d.o)}</dd>`:''}${cs?`<dt>相關癌別</dt><dd>${cs}</dd>`:''}</dl>
   <div class="links"><a href="${dm(k)}" target="_blank" rel="noopener">美國 FDA 仿單 (DailyMed)</a>${ps.length?'':`<a href="https://info.fda.gov.tw/MLMS/H0001.aspx" target="_blank" rel="noopener">TFDA 許可證查詢</a>`}<a href="${NHI}" target="_blank" rel="noopener">健保給付規定</a></div></div>`;
 }
 function openDrug(k){if(!D[k])return;$('dbody').innerHTML=`<h2>${esc(D[k].n)}</h2>`+card(k);const g=$('dlg');if(g.showModal&&!g.open)g.showModal();}
@@ -620,7 +628,7 @@ function renderCancer(id){
   const c=C.find(x=>x.id===id)||C[0];renderIdx(c.id);
   $('sheet').innerHTML=`<p class="grp">${esc(c.g)}</p><h2>${esc(c.n)}</h2>${c.v?`<p class="note">依據：<a href="${NCCN}" target="_blank" rel="noopener">NCCN Guidelines® ${esc(c.v)}</a></p>`:''}`+c.s.map(s=>`<div class="sec"><h3>${esc(s.t)}</h3>${s.r.map(([l,t])=>`<div class="row"><span class="lab ${lc(l)}">${esc(l)}</span><div>${esc(t).replace(/\{(\w+)\}/g,(m,k)=>chip(k))}</div></div>`).join('')}</div>`).join('');
 }
-let filt='all',cat='all';
+let filt='all',cat='all',emf='all';
 const CATS=[['CH','細胞毒性化療'],['H','賀爾蒙治療'],['SM','小分子標靶'],['AB','抗體 / ADC / 雙特異性'],['IO','免疫 / 細胞 / 放射'],['O','其他 (支持性、解毒劑)']];
 function hay(k){const d=D[k];return (k+' '+d.n+' '+d.c+' '+(P[k]||[]).map(p=>p.c+' '+prodName(p)).join(' ')+' '+(R[k]||[]).map(id=>(C.find(c=>c.id===id)||{}).n).join(' ')).toLowerCase()}
 const HAY={};
@@ -629,10 +637,11 @@ function renderList(){
   const ks=Object.keys(D).filter(k=>{
     if(cat!=='all'&&D[k].t!==cat)return false;
     if(filt==='in'&&!P[k])return false;if(filt==='out'&&P[k])return false;if((filt==='V'||filt==='I')&&D[k].x!==filt)return false;
+    if(emf==='none'?!(D[k].e&&!D[k].e.length):emf!=='all'&&!(D[k].e||[]).some(x=>x[0]===emf))return false;
     return !q||HAY[k].includes(q);
   }).sort((a,b)=>short(a).localeCompare(short(b),'en'));
   $('cnt').textContent=`${ks.length} 種藥品`+(q?`，符合「${$('q').value.trim()}」`:'');
-  const item=k=>{const ps=P[k]||[];return `<details class="drug"><summary><span><span class="nm">${esc(D[k].n)}</span>${ps.map(p=>`<span class="pl">${esc(prodName(p))}</span>`).join('')}<span class="pl">${esc(D[k].c)}</span></span><span>${ps.length?'<span class="badge b-in">院內</span>':'<span class="badge b-out">非院內品項</span>'}${EXT[D[k].x]?`<span class="badge b-${D[k].x}">${D[k].x}</span>`:''}</span></summary><div class="body">${card(k)}</div></details>`};
+  const item=k=>{const ps=P[k]||[];return `<details class="drug"><summary><span><span class="nm">${esc(D[k].n)}</span>${ps.map(p=>`<span class="pl">${esc(prodName(p))}</span>`).join('')}<span class="pl">${esc(D[k].c)}</span>${emShort(D[k])}</span><span>${ps.length?'<span class="badge b-in">院內</span>':'<span class="badge b-out">非院內品項</span>'}${EXT[D[k].x]?`<span class="badge b-${D[k].x}">${D[k].x}</span>`:''}</span></summary><div class="body">${card(k)}</div></details>`};
   $('list').innerHTML=ks.length?CATS.map(([c,n])=>{const g=ks.filter(k=>D[k].t===c);if(!g.length)return '';const ni=g.filter(k=>P[k]).length;return `<h3 class="cath">${n}<small>${g.length} 種 · 院內 ${ni}</small></h3>`+g.map(item).join('')}).join(''):'<p class="note">找不到符合的藥品，試試學名、商品名或批價代碼。</p>';
 }
 function route(){
@@ -649,6 +658,7 @@ document.addEventListener('click',e=>{
   const cb=e.target.closest('#cat button');if(cb){cat=cb.dataset.c;document.querySelectorAll('#cat button').forEach(x=>x.classList.toggle('on',x===cb));renderList()}
   const f=e.target.closest('#flt button');if(f){filt=f.dataset.f;document.querySelectorAll('#flt button').forEach(x=>x.classList.toggle('on',x===f));renderList()}
 });
+$('emf').addEventListener('change',e=>{emf=e.target.value;renderList()});
 $('xbtn').addEventListener('click',()=>$('dlg').close());
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
 $('q').addEventListener('input',()=>{if(location.hash!=='#drugs')location.hash='drugs';else renderList()});
